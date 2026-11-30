@@ -1263,8 +1263,7 @@
                           <div style="height:${f.e}%" class="w-3.5 sm:w-4 rounded-t-md bg-emerald-400/85"></div>
                         </div>
                         <span class="text-xs font-semibold ${textMuted}">${f.m}</span>
-                      </div>
-                    `
+                      </div>`
                       )
                       .join('')}
                   </div>
@@ -2217,7 +2216,7 @@
         // Modals HTML
         let modalHtml = '';
 
-        // Google Sign-In Screen Modal (Continue with Google Popup ONLY)
+        // Google Sign-In Screen Modal (Sign in with Google ONLY)
         if (state.ui.googleSignInModalOpen) {
           modalHtml += `
             <div id="google-signin-modal-backdrop" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
@@ -2382,7 +2381,7 @@
           `;
         }
 
-        // Invoice A4 / A5 Print Preview Modal (With Multi-Currency Export Line Conversion)
+        // Invoice A4 / A5 Print Preview Modal (No QR Code, Reliable Print/PDF)
         if (state.ui.previewTxId) {
           const tx = state.transactions.find((t) => t.id === state.ui.previewTxId);
           if (tx) {
@@ -2457,11 +2456,9 @@
                     </table>
 
                     <div class="flex justify-between items-end pt-3 border-t border-slate-200">
-                      <div class="flex items-center gap-3">
-                        <div>
-                          <div class="font-bold">${isExp ? 'International Wire / SWIFT Remittance' : 'Bank & Remittance Details'}</div>
-                          <div class="text-slate-500 text-[10px] mt-0.5">${escapeHtml(comp.bankName)} • A/c ${escapeHtml(comp.accountNo)} • IFSC ${escapeHtml(comp.ifsc)}</div>
-                        </div>
+                      <div>
+                        <div class="font-bold">${isExp ? 'International Wire / SWIFT Remittance' : 'Bank & Remittance Details'}</div>
+                        <div class="text-slate-500 text-[10px] mt-0.5">${escapeHtml(comp.bankName)} • A/c ${escapeHtml(comp.accountNo)} • IFSC ${escapeHtml(comp.ifsc)}</div>
                       </div>
                       <div class="text-right space-y-1">
                         <div>Taxable: <b>${fmtLine(tx.subtotal)}</b></div>

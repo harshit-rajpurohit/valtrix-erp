@@ -759,7 +759,12 @@
             if (Array.isArray(data.cheques)) state.cheques = data.cheques;
             if (Array.isArray(data.assets)) state.assets = data.assets;
             if (Array.isArray(data.productionRuns)) state.productionRuns = data.productionRuns;
-            if (Array.isArray(data.authorizedUsers)) state.authorizedUsers = data.authorizedUsers;
+            if (Array.isArray(data.authorizedUsers)) {
+              const cleaned = data.authorizedUsers.filter(
+                (u) => u && !['owner@valtrixbrass.com', 'ca.mehta@gmail.com'].includes(String(u.email || '').toLowerCase())
+              );
+              if (cleaned.length > 0) state.authorizedUsers = cleaned;
+            }
             if (data.savedPin) state.savedPin = data.savedPin;
             try {
               localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -787,10 +792,49 @@
         const mappedScopeUid = await registerAccountAccessMapping(user);
         ownerUidForTeam = mappedScopeUid;
         state.workspaceScopeId = mappedScopeUid;
+
+        // Replace demo accounts (owner@valtrixbrass.com & ca.mehta@gmail.com) with the signed-in Google email as Admin
+        if (isGoogleProvider && user.email) {
+          const cleanEmail = user.email.trim().toLowerCase();
+          const nonDemoUsers = (state.authorizedUsers || []).filter(
+            (u) =>
+              u &&
+              !['owner@valtrixbrass.com', 'ca.mehta@gmail.com'].includes(String(u.email || '').toLowerCase()) &&
+              String(u.email || '').toLowerCase() !== cleanEmail
+          );
+          if (mappedScopeUid === user.uid) {
+            state.activeRole = 'Admin';
+            state.authorizedUsers = [
+              {
+                id: `usr_${user.uid}`,
+                email: user.email,
+                name: user.displayName || user.email.split('@')[0],
+                role: 'Admin',
+                status: 'Active'
+              },
+              ...nonDemoUsers
+            ];
+          } else {
+            state.authorizedUsers = [
+              ...nonDemoUsers,
+              {
+                id: `usr_${user.uid}`,
+                email: user.email,
+                name: user.displayName || user.email.split('@')[0],
+                role: state.activeRole || 'Accountant',
+                status: 'Active'
+              }
+            ];
+          }
+        }
+
         state.cloudStatus = isGoogleProvider
           ? `Google Linked (${user.email || 'Account'})`
           : 'Google Sign-In Ready';
         attachFirestoreListener();
+        if (isGoogleProvider) {
+          persistState();
+        }
         render();
       }
 
@@ -2152,12 +2196,12 @@
                 </div>
               </div>
 
-              <!-- 2. Accountant Role & Shared Database Access + 3. Security PIN -->
+              <!-- 2. Team & Accountant Database Access + 3. Security PIN -->
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                 <div class="p-5 border ${bgCard} space-y-4">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <h2 class="font-bold text-base">Accountant Role & Database Access</h2>
+                      <h2 class="font-bold text-base">Team & Accountant Database Access</h2>
                       <p class="text-xs ${textMuted}">Accountants can view the entire database & all stored ERP records, while Admin controls stay protected</p>
                     </div>
                     ${
@@ -2189,7 +2233,10 @@
                             <div class="font-bold">${escapeHtml(u.name)} <span class="ml-1 px-2 py-0.5 rounded bg-[#7C3AED]/20 text-[#B57BFF] text-[10px]">${escapeHtml(u.role)}</span></div>
                             <div class="font-mono text-[11px] ${textMuted}">${escapeHtml(u.email)}</div>
                           </div>
-                          ${!isCurr ? `<button data-switch-user="${escapeHtml(u.email)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Switch to ${escapeHtml(u.role)}</button>` : `<span class="text-emerald-400 font-bold">Active (${escapeHtml(state.activeRole)})</span>`}
+                          <div class="flex items-center gap-1.5">
+                            ${!isCurr ? `<button data-switch-user="${escapeHtml(u.email)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Switch to ${escapeHtml(u.role)}</button>` : `<span class="text-emerald-400 font-bold">Active (${escapeHtml(state.activeRole)})</span>`}
+                            ${canManageAdminControls && !isCurr ? `<button data-remove-user="${escapeHtml(u.email)}" title="Remove user" class="px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-bold">×</button>` : ''}
+                          </div>
                         </div>
                       `;
                       })
@@ -3452,6 +3499,17 @@
             state.activeRole = userObj.role;
             persistState();
             notify(`Active role set to ${userObj.role} (${userObj.email})`);
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-remove-user]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.activeRole !== 'Admin') return notify('Only Admin can remove users.', 'error');
+            const targetEmail = (btn.getAttribute('data-remove-user') || '').toLowerCase();
+            state.authorizedUsers = state.authorizedUsers.filter((u) => u.email.toLowerCase() !== targetEmail);
+            persistState();
+            notify(`Removed ${targetEmail}`);
             render();
           });
         });

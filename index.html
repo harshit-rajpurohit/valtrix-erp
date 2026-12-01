@@ -944,6 +944,10 @@
         state.cloudStatus = isGoogleProvider
           ? `Google Linked (${user.email || 'Account'})`
           : 'Google Sign-In Ready';
+        if (isGoogleProvider) {
+          state.ui.googleSignInModalOpen = false;
+          state.ui.googleSignInCompleted = false;
+        }
         attachFirestoreListener();
         if (isGoogleProvider) {
           persistState();
@@ -970,16 +974,10 @@
               const redirectRes = await fbSdk.getRedirectResult(fbAuth);
               if (redirectRes?.user) {
                 await handleAuthenticatedUser(redirectRes.user);
-                state.ui.googleSignInCompleted = true;
-                state.ui.googleSignInModalOpen = true;
+                state.ui.googleSignInModalOpen = false;
+                state.ui.googleSignInCompleted = false;
                 render();
-                setTimeout(() => {
-                  if (state.ui.googleSignInCompleted) {
-                    state.ui.googleSignInModalOpen = false;
-                    state.ui.googleSignInCompleted = false;
-                    render();
-                  }
-                }, 2600);
+                notify('Signed in with Google! Your data is synced.');
               }
             } catch (redErr) {
               console.warn('Redirect sign-in check:', redErr?.code || redErr);
@@ -1034,16 +1032,10 @@
           const res = await fbSdk.signInWithPopup(fbAuth, provider);
           if (res?.user) {
             await handleAuthenticatedUser(res.user);
-            state.ui.googleSignInCompleted = true;
-            state.ui.googleSignInModalOpen = true;
+            state.ui.googleSignInModalOpen = false;
+            state.ui.googleSignInCompleted = false;
             render();
-            setTimeout(() => {
-              if (state.ui.googleSignInCompleted) {
-                state.ui.googleSignInModalOpen = false;
-                state.ui.googleSignInCompleted = false;
-                render();
-              }
-            }, 2600);
+            notify('Signed in with Google! Your data is synced.');
           }
         } catch (err) {
           if (err?.code === 'auth/popup-blocked' && fbSdk.signInWithRedirect) {

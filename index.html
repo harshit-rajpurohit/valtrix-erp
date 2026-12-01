@@ -952,9 +952,8 @@
         state.cloudStatus = isGoogleProvider
           ? `Google Linked (${user.email || 'Account'})`
           : 'Google Sign-In Ready';
-        if (isGoogleProvider) {
-          state.ui.googleSignInModalOpen = false;
-          state.ui.googleSignInCompleted = false;
+        if (isGoogleProvider && state.ui.googleSignInModalOpen) {
+          state.ui.googleSignInCompleted = true;
         }
         attachFirestoreListener();
         if (isGoogleProvider) {
@@ -981,11 +980,11 @@
             try {
               const redirectRes = await fbSdk.getRedirectResult(fbAuth);
               if (redirectRes?.user) {
+                state.ui.googleSignInModalOpen = true;
+                state.ui.googleSignInCompleted = true;
                 await handleAuthenticatedUser(redirectRes.user);
-                state.ui.googleSignInModalOpen = false;
-                state.ui.googleSignInCompleted = false;
                 render();
-                notify('Signed in with Google! Your data is synced.');
+                notify('Logged in successfully! Your data is synced.');
               }
             } catch (redErr) {
               console.warn('Redirect sign-in check:', redErr?.code || redErr);
@@ -1012,6 +1011,38 @@
             } catch (anonErr) {
               console.warn('Anonymous sign-in notice:', anonErr?.code || anonErr);
             }
+          }
+        } catch (err) {
+          console.error('Firebase init error:', err);
+          state.isGoogleSignedIn = false;
+          state.cloudStatus = 'Google Sign-In Ready';
+          render();
+        }
+      }
+
+      async function signInWithGoogleAccount() {
+        const currentHost = typeof window !== 'undefined' && window.location ? window.location.hostname : 'current-domain';
+        const cfg = resolveFirebaseConfig();
+        if (!cfg || !cfg.apiKey) {
+          state.ui.googleSignInModalOpen = true;
+          render();
+          return notify('Missing Firebase API key in configuration.', 'error');
+        }
+        if (!fbAuth || !fbSdk || !fbSdk.GoogleAuthProvider || !fbSdk.signInWithPopup) {
+          state.ui.googleSignInModalOpen = true;
+          render();
+          return notify('Firebase SDK is still loading — please wait a second and try again.', 'error');
+        }
+        try {
+          const provider = new fbSdk.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          const res = await fbSdk.signInWithPopup(fbAuth, provider);
+          if (res?.user) {
+            state.ui.googleSignInModalOpen = true;
+            state.ui.googleSignInCompleted = true;
+            await handleAuthenticatedUser(res.user);
+            render();
+            notify('Logged in successfully! Your data is synced.');
           }
         } catch (err) {
           console.error('Firebase init error:', err);
@@ -2494,7 +2525,7 @@
                   <div class="flex items-center gap-2.5">
                     ${renderValtrixLogo('w-9 h-9')}
                     <div>
-                      <h3 class="font-bold text-base">${isSignedInDone ? 'Signed In' : 'Sign in to Valtrix ERP'}</h3>
+                      <h3 class="font-bold text-base">${isSignedInDone ? 'Logged in Successfully' : 'Sign in to Valtrix ERP'}</h3>
                       <p class="text-[11px] text-[#B57BFF]">Smarter by Design</p>
                     </div>
                   </div>
@@ -2508,13 +2539,14 @@
                     <div class="w-11 h-11 mx-auto rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
                       <i data-lucide="check-circle-2" class="w-6 h-6"></i>
                     </div>
-                    <div class="text-base font-extrabold text-emerald-300">Signed in • Your data is synced</div>
+                    <div class="text-base font-extrabold text-emerald-300">Logged in successfully!</div>
                     <p class="text-xs ${textMuted}">
-                      Connected as <span class="font-semibold text-slate-100">${escapeHtml(state.currentUserEmail)}</span>. All invoices, stock, parties & ledgers are synced to your account.
+                      Signed in as <span class="font-semibold text-slate-100">${escapeHtml(state.currentUserEmail)}</span>. Your data is synced and ready.
                     </p>
                   </div>
                   <button id="done-google-signin-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-                    Continue to Valtrix ERP
+                    <span>Continue to Valtrix ERP</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
                   </button>
                 `
                     : `
@@ -3799,6 +3831,12 @@
 
         document.getElementById('popup-google-oauth-btn')?.addEventListener('click', () => {
           signInWithGoogleAccount();
+        });
+
+        document.getElementById('google-signin-btn')?.addEventListener('click', () => {
+          state.ui.googleSignInCompleted = false;
+          state.ui.googleSignInModalOpen = true;
+          render();
         });
 
         document.getElementById('google-signout-btn')?.addEventListener('click', async () => {

@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0E071B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Valtrix ERP — Smarter by Design</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -39,6 +42,54 @@
 </head>
 <body class="bg-[#0E071B] text-slate-100 antialiased selection:bg-[#7C3AED] selection:text-white">
   <div id="app"></div>
+
+  <!-- Dynamic PWA Manifest & Service Worker Bootstrap (Enables Native App Install Popup on Android & Desktop) -->
+  <script>
+    (function setupValtrixPWA() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#170D29"/><path d="M118 133H195L256 225L317 133H394L292 276L399 389H322L256 312L190 389H113L220 276L118 133Z" fill="#3B1A72" stroke="#B57BFF" stroke-width="28" stroke-linejoin="round"/><path d="M220 276L292 225" stroke="#D8B4FE" stroke-width="20" stroke-linecap="round"/></svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        const manifest = {
+          name: 'Valtrix ERP — Smarter by Design',
+          short_name: 'Valtrix ERP',
+          description: 'Offline-first GST, Export & Manufacturing ERP Suite',
+          start_url: window.location.href,
+          scope: './',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#0E071B',
+          theme_color: '#7C3AED',
+          icons: [
+            { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const linkEl = document.createElement('link');
+        linkEl.rel = 'manifest';
+        linkEl.href = manifestUrl;
+        document.head.appendChild(linkEl);
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('PWA setup notice:', e);
+      }
+    })();
+  </script>
 
   <!-- Firebase Modular SDK Bridge -->
   <script type="module">
@@ -520,6 +571,9 @@
         return 'desktop';
       };
 
+      const isStandalonePWA = () =>
+        window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
       // Load Saved Local State
       const loadSaved = () => {
         try {
@@ -561,6 +615,12 @@
         userId: null,
         workspaceScopeId: null,
         cloudStatus: 'Local Ready',
+        pwa: {
+          deferredPrompt: null,
+          isInstalled: isStandalonePWA(),
+          showInstallModal: false,
+          dismissedThisSession: false
+        },
         ui: {
           salesFilter: 'ALL',
           purchaseTab: 'purchases',
@@ -575,9 +635,62 @@
           partyModal: { open: false, editingId: null },
           resetModalOpen: false,
           googleSignInModalOpen: false,
+          googleSignInCompleted: false,
           toast: null
         }
       };
+
+      // Capture Browser Install Prompt (Android Chrome/Edge & Desktop Chrome/Edge)
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        state.pwa.deferredPrompt = e;
+        if (!state.pwa.isInstalled && !state.pwa.dismissedThisSession) {
+          state.pwa.showInstallModal = true;
+        }
+        render();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        state.pwa.isInstalled = true;
+        state.pwa.deferredPrompt = null;
+        state.pwa.showInstallModal = false;
+        notify('Valtrix ERP app installed on your device!');
+        render();
+      });
+
+      // Automatically show Download App popup on Android & Desktop on initial visit (if not already installed)
+      setTimeout(() => {
+        if (
+          !state.pwa.isInstalled &&
+          !state.pwa.dismissedThisSession &&
+          (state.platform === 'android' || state.platform === 'desktop')
+        ) {
+          state.pwa.showInstallModal = true;
+          render();
+        }
+      }, 1200);
+
+      async function triggerAppDownloadInstall() {
+        if (state.pwa.deferredPrompt) {
+          try {
+            state.pwa.deferredPrompt.prompt();
+            const choice = await state.pwa.deferredPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              state.pwa.isInstalled = true;
+              state.pwa.showInstallModal = false;
+              notify('Installing Valtrix ERP App...');
+            }
+            state.pwa.deferredPrompt = null;
+            render();
+            return;
+          } catch (err) {
+            console.warn('Install prompt notice:', err);
+          }
+        }
+        // Keep modal open with direct browser menu instructions if native prompt isn't fired yet
+        state.pwa.showInstallModal = true;
+        render();
+      }
 
       // Firebase / Firestore Integration
       let fbApp = null;
@@ -857,6 +970,16 @@
               const redirectRes = await fbSdk.getRedirectResult(fbAuth);
               if (redirectRes?.user) {
                 await handleAuthenticatedUser(redirectRes.user);
+                state.ui.googleSignInCompleted = true;
+                state.ui.googleSignInModalOpen = true;
+                render();
+                setTimeout(() => {
+                  if (state.ui.googleSignInCompleted) {
+                    state.ui.googleSignInModalOpen = false;
+                    state.ui.googleSignInCompleted = false;
+                    render();
+                  }
+                }, 2600);
               }
             } catch (redErr) {
               console.warn('Redirect sign-in check:', redErr?.code || redErr);
@@ -910,9 +1033,17 @@
           provider.setCustomParameters({ prompt: 'select_account' });
           const res = await fbSdk.signInWithPopup(fbAuth, provider);
           if (res?.user) {
-            state.ui.googleSignInModalOpen = false;
             await handleAuthenticatedUser(res.user);
-            notify(`Signed in with Google as ${res.user.email || res.user.uid}`);
+            state.ui.googleSignInCompleted = true;
+            state.ui.googleSignInModalOpen = true;
+            render();
+            setTimeout(() => {
+              if (state.ui.googleSignInCompleted) {
+                state.ui.googleSignInModalOpen = false;
+                state.ui.googleSignInCompleted = false;
+                render();
+              }
+            }, 2600);
           }
         } catch (err) {
           if (err?.code === 'auth/popup-blocked' && fbSdk.signInWithRedirect) {
@@ -2016,6 +2147,15 @@
                   <p class="text-xs sm:text-sm ${textMuted}">Company setup, factories, bank balances, Google account linking, Accountant access & security PIN</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                  ${
+                    !state.pwa.isInstalled
+                      ? `
+                    <button id="settings-install-app-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                      <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Download App
+                    </button>
+                  `
+                      : ''
+                  }
                   <button id="backup-json-btn" class="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold flex items-center gap-1.5">
                     <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup JSON
                   </button>
@@ -2286,8 +2426,61 @@
         // Modals HTML
         let modalHtml = '';
 
-        // Google Sign-In Screen Modal (Sign in with Google ONLY)
+        // Automatic Download / Install App Popup Modal (Android & Desktop)
+        if (state.pwa.showInstallModal && !state.pwa.isInstalled) {
+          const isMobileAndroid = state.platform === 'android';
+          modalHtml += `
+            <div id="install-app-modal-backdrop" class="fixed inset-0 z-[65] flex items-end sm:items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+              <div class="w-full max-w-md p-6 border ${bgCard} space-y-4 shadow-2xl">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    ${renderValtrixLogo('w-12 h-12')}
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <h3 class="font-bold text-base">Download Valtrix ERP App</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">FREE</span>
+                      </div>
+                      <p class="text-xs text-[#B57BFF] font-medium">Smarter by Design • ${isMobileAndroid ? 'Android App' : 'Desktop App'}</p>
+                    </div>
+                  </div>
+                  <button type="button" id="close-install-app-modal" class="p-1.5 rounded-lg hover:bg-purple-500/15">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                  </button>
+                </div>
+
+                <p class="text-xs leading-relaxed ${textMuted}">
+                  Install <b>Valtrix ERP</b> directly on your ${isMobileAndroid ? 'Android phone' : 'computer'} for instant home-screen / desktop launch, full-screen workspace, and offline billing support.
+                </p>
+
+                ${
+                  !state.pwa.deferredPrompt
+                    ? `<div class="p-3 rounded-xl ${bgSubtle} text-[11px] space-y-1 ${textMuted}">
+                        <div class="font-semibold text-purple-200">Quick Manual Install Tip:</div>
+                        <div>${
+                          isMobileAndroid
+                            ? 'Tap your browser menu (<b>⋮</b>) in the top-right corner and choose <b>Install app</b> or <b>Add to Home screen</b>.'
+                            : 'Click the <b>Install icon (⊕)</b> in the right side of your browser address bar, or open browser menu (<b>⋮</b>) → <b>Install Valtrix ERP</b>.'
+                        }</div>
+                      </div>`
+                    : ''
+                }
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                  <button type="button" id="later-install-app-btn" class="px-4 py-2.5 rounded-xl border ${borderCol} text-xs font-semibold">
+                    Maybe Later
+                  </button>
+                  <button type="button" id="confirm-install-app-btn" class="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-purple-700/30">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download & Install App
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Google Sign-In Screen Modal (Transitions into "Signed In • Your Data is Synced")
         if (state.ui.googleSignInModalOpen) {
+          const isSignedInDone = state.ui.googleSignInCompleted && state.isGoogleSignedIn;
           modalHtml += `
             <div id="google-signin-modal-backdrop" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
               <div class="w-full max-w-md p-6 border ${bgCard} space-y-5 shadow-2xl">
@@ -2295,20 +2488,39 @@
                   <div class="flex items-center gap-2.5">
                     ${renderValtrixLogo('w-9 h-9')}
                     <div>
-                      <h3 class="font-bold text-base">Sign in to Valtrix ERP</h3>
+                      <h3 class="font-bold text-base">${isSignedInDone ? 'Signed In' : 'Sign in to Valtrix ERP'}</h3>
                       <p class="text-[11px] text-[#B57BFF]">Smarter by Design</p>
                     </div>
                   </div>
                   <button type="button" id="close-google-signin-modal" class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
 
-                <p class="text-xs ${textMuted}">
-                  Sign in with your Google account to link all Valtrix ERP records and share database access with your invited Accountant.
-                </p>
+                ${
+                  isSignedInDone
+                    ? `
+                  <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-center space-y-2">
+                    <div class="w-11 h-11 mx-auto rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                      <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-base font-extrabold text-emerald-300">Signed in • Your data is synced</div>
+                    <p class="text-xs ${textMuted}">
+                      Connected as <span class="font-semibold text-slate-100">${escapeHtml(state.currentUserEmail)}</span>. All invoices, stock, parties & ledgers are synced to your account.
+                    </p>
+                  </div>
+                  <button id="done-google-signin-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+                    Continue to Valtrix ERP
+                  </button>
+                `
+                    : `
+                  <p class="text-xs ${textMuted}">
+                    Sign in with your Google account to link all Valtrix ERP records and share database access with your invited Accountant.
+                  </p>
 
-                <button id="popup-google-oauth-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-                  <i data-lucide="log-in" class="w-4 h-4 text-[#7C3AED]"></i> Sign in with Google
-                </button>
+                  <button id="popup-google-oauth-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="log-in" class="w-4 h-4 text-[#7C3AED]"></i> Sign in with Google
+                  </button>
+                `
+                }
               </div>
             </div>
           `;
@@ -2744,6 +2956,14 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 sm:gap-2">
+                  ${
+                    !state.pwa.isInstalled
+                      ? `<button id="header-install-app-btn" title="Download & Install Valtrix ERP App" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/25 transition-all">
+                          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                          <span class="hidden sm:inline">Get App</span>
+                        </button>`
+                      : ''
+                  }
                   <button id="toggle-online-btn" title="${state.isGoogleSignedIn ? 'Signed in with Google' : 'Sign in with Google'}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                     state.isGoogleSignedIn
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
@@ -2876,8 +3096,27 @@
             render();
             return;
           }
+          state.ui.googleSignInCompleted = false;
           state.ui.googleSignInModalOpen = true;
           render();
+        });
+
+        // App Download / Install Modal & Header Triggers
+        ['header-install-app-btn', 'settings-install-app-btn'].forEach((id) => {
+          document.getElementById(id)?.addEventListener('click', () => {
+            state.pwa.showInstallModal = true;
+            render();
+          });
+        });
+        ['close-install-app-modal', 'later-install-app-btn'].forEach((id) => {
+          document.getElementById(id)?.addEventListener('click', () => {
+            state.pwa.showInstallModal = false;
+            state.pwa.dismissedThisSession = true;
+            render();
+          });
+        });
+        document.getElementById('confirm-install-app-btn')?.addEventListener('click', () => {
+          triggerAppDownloadInstall();
         });
 
         document.getElementById('lock-pin-btn')?.addEventListener('click', () => {
@@ -3548,13 +3787,17 @@
         });
 
         document.getElementById('google-signin-btn')?.addEventListener('click', () => {
+          state.ui.googleSignInCompleted = false;
           state.ui.googleSignInModalOpen = true;
           render();
         });
 
-        document.getElementById('close-google-signin-modal')?.addEventListener('click', () => {
-          state.ui.googleSignInModalOpen = false;
-          render();
+        ['close-google-signin-modal', 'done-google-signin-btn'].forEach((id) => {
+          document.getElementById(id)?.addEventListener('click', () => {
+            state.ui.googleSignInModalOpen = false;
+            state.ui.googleSignInCompleted = false;
+            render();
+          });
         });
 
         document.getElementById('popup-google-oauth-btn')?.addEventListener('click', () => {

@@ -876,7 +876,15 @@
               const cleaned = data.authorizedUsers.filter(
                 (u) => u && !['owner@valtrixbrass.com', 'ca.mehta@gmail.com'].includes(String(u.email || '').toLowerCase())
               );
-              if (cleaned.length > 0) state.authorizedUsers = cleaned;
+              const localNonDemo = (state.authorizedUsers || []).filter(
+                (u) => u && !['owner@valtrixbrass.com', 'ca.mehta@gmail.com'].includes(String(u.email || '').toLowerCase())
+              );
+              const mergedMap = new Map();
+              [...cleaned, ...localNonDemo].forEach((u) => {
+                const key = String(u.email || '').trim().toLowerCase();
+                if (key) mergedMap.set(key, u);
+              });
+              if (mergedMap.size > 0) state.authorizedUsers = Array.from(mergedMap.values());
             }
             if (data.savedPin) state.savedPin = data.savedPin;
             try {
@@ -2347,9 +2355,9 @@
                     canManageAdminControls
                       ? `
                     <form id="invite-accountant-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
-                      <input id="inv-acc-email" type="email" required placeholder="accountant@gmail.com" class="sm:col-span-5 px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
-                      <input id="inv-acc-name" placeholder="Accountant Name" class="sm:col-span-4 px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
-                      <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold">+ Add Accountant</button>
+                      <input id="inv-acc-email" name="email" type="email" required placeholder="accountant@gmail.com" class="sm:col-span-5 px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                      <input id="inv-acc-name" name="name" placeholder="Accountant Name" class="sm:col-span-4 px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                      <button id="inv-acc-submit-btn" type="button" class="sm:col-span-3 py-2 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold">+ Add Accountant</button>
                     </form>
                   `
                       : ''
@@ -3751,21 +3759,29 @@
           });
         });
 
-        document.getElementById('invite-accountant-form')?.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const emailVal = (document.getElementById('inv-acc-email')?.value || '').trim().toLowerCase();
-          const nameVal = (document.getElementById('inv-acc-name')?.value || '').trim();
+        const handleAddAccountantSubmit = (e) => {
+          if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          const emailInput = document.getElementById('inv-acc-email');
+          const nameInput = document.getElementById('inv-acc-name');
+          const emailVal = (emailInput?.value || '').trim().toLowerCase();
+          const nameVal = (nameInput?.value || '').trim();
           if (!emailVal || !emailVal.includes('@')) {
             return notify('Enter a valid Gmail / email address', 'error');
           }
-          const existing = state.authorizedUsers.find((u) => u.email.toLowerCase() === emailVal);
+          const currentList = Array.isArray(state.authorizedUsers) ? state.authorizedUsers : [];
+          const existing = currentList.find((u) => String(u.email || '').trim().toLowerCase() === emailVal);
           if (existing) {
-            state.authorizedUsers = state.authorizedUsers.map((u) =>
-              u.email.toLowerCase() === emailVal ? { ...u, name: nameVal || u.name, role: 'Accountant', status: 'Active' } : u
+            state.authorizedUsers = currentList.map((u) =>
+              String(u.email || '').trim().toLowerCase() === emailVal
+                ? { ...u, name: nameVal || u.name, role: 'Accountant', status: 'Active' }
+                : u
             );
           } else {
             state.authorizedUsers = [
-              ...state.authorizedUsers,
+              ...currentList,
               {
                 id: `usr_${Date.now()}`,
                 email: emailVal,
@@ -3775,17 +3791,16 @@
               }
             ];
           }
+          if (emailInput) emailInput.value = '';
+          if (nameInput) nameInput.value = '';
           persistState();
           notify(`Added ${nameVal || emailVal} (${emailVal}) as Accountant!`);
           render();
           grantAccountantAccessInFirestore(emailVal, nameVal, 'Accountant').catch(() => {});
-        });
+        };
 
-        document.getElementById('google-signin-btn')?.addEventListener('click', () => {
-          state.ui.googleSignInCompleted = false;
-          state.ui.googleSignInModalOpen = true;
-          render();
-        });
+        document.getElementById('invite-accountant-form')?.addEventListener('submit', handleAddAccountantSubmit);
+        document.getElementById('inv-acc-submit-btn')?.addEventListener('click', handleAddAccountantSubmit);
 
         ['close-google-signin-modal', 'done-google-signin-btn'].forEach((id) => {
           document.getElementById(id)?.addEventListener('click', () => {

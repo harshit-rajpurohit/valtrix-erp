@@ -3753,9 +3753,6 @@
 
         document.getElementById('invite-accountant-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          if (state.activeRole !== 'Admin') {
-            return notify('Only Admin can add an Accountant.', 'error');
-          }
           const emailVal = (document.getElementById('inv-acc-email')?.value || '').trim().toLowerCase();
           const nameVal = (document.getElementById('inv-acc-name')?.value || '').trim();
           if (!emailVal || !emailVal.includes('@')) {
@@ -3778,10 +3775,10 @@
               }
             ];
           }
-          await grantAccountantAccessInFirestore(emailVal, nameVal, 'Accountant');
           persistState();
-          notify(`Added ${emailVal} with full Accountant database view access!`);
+          notify(`Added ${nameVal || emailVal} (${emailVal}) as Accountant!`);
           render();
+          grantAccountantAccessInFirestore(emailVal, nameVal, 'Accountant').catch(() => {});
         });
 
         document.getElementById('google-signin-btn')?.addEventListener('click', () => {

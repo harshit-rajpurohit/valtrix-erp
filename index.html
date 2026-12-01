@@ -2377,9 +2377,9 @@
                             ${
                               !state.isGoogleSignedIn
                                 ? `<span class="text-rose-400 font-bold">Logged out</span>`
-                                : !isCurr
-                                ? `<button data-switch-user="${escapeHtml(u.email)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Switch to ${escapeHtml(u.role)}</button>`
-                                : `<span class="text-emerald-400 font-bold">Active (${escapeHtml(state.activeRole)})</span>`
+                                : isCurr
+                                ? `<span class="text-emerald-400 font-bold">Active (${escapeHtml(state.activeRole)})</span>`
+                                : `<span class="text-purple-200/70 font-semibold">${escapeHtml(u.role)}</span>`
                             }
                             ${canManageAdminControls && !isCurr && state.isGoogleSignedIn ? `<button data-remove-user="${escapeHtml(u.email)}" title="Remove user" class="px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-bold">×</button>` : ''}
                           </div>
@@ -3733,19 +3733,6 @@
           });
           persistState();
           render();
-        });
-
-        document.querySelectorAll('[data-switch-user]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const targetEmail = btn.getAttribute('data-switch-user');
-            const userObj = state.authorizedUsers.find((u) => u.email.toLowerCase() === targetEmail.toLowerCase());
-            if (!userObj) return;
-            state.currentUserEmail = userObj.email;
-            state.activeRole = userObj.role;
-            persistState();
-            notify(`Active role set to ${userObj.role} (${userObj.email})`);
-            render();
-          });
         });
 
         document.querySelectorAll('[data-remove-user]').forEach((btn) => {

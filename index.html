@@ -31,8 +31,8 @@
         position: fixed;
         inset: 0;
         background: white !important;
-        color: #0f172a !important;
-        padding: 24px !important;
+        color: #000000 !important;
+        padding: 18px !important;
         max-height: none !important;
         overflow: visible !important;
         z-index: 9999;
@@ -197,6 +197,8 @@
           iecCode: 'AABCV4829M',
           lutNo: 'AD240326019842K',
           address: 'Plot 402, GIDC Phase-III, Jamnagar, Gujarat - 361004',
+          phone: '9413577774',
+          email: 'accounts@valtrixbrass.com',
           upiId: 'valtrixbrass@okhdfcbank',
           bankName: 'HDFC Bank Ltd, Jamnagar',
           accountNo: '50200048192044',
@@ -213,6 +215,8 @@
           iecCode: 'AADCV9912K',
           lutNo: 'AD270426088311P',
           address: 'Unit 12, SEEPZ Industrial Zone, Andheri East, Mumbai - 400096',
+          phone: '9820011223',
+          email: 'exports@valtrixglobal.com',
           upiId: 'valtrixexports@icici',
           bankName: 'ICICI Bank, Andheri East',
           accountNo: '001105029384',
@@ -687,7 +691,6 @@
             console.warn('Install prompt notice:', err);
           }
         }
-        // Keep modal open with direct browser menu instructions if native prompt isn't fired yet
         state.pwa.showInstallModal = true;
         render();
       }
@@ -1690,7 +1693,7 @@
                           <tr>
                             <td class="px-5 py-3 font-mono text-xs font-bold">${escapeHtml(tx.docNo)}<div class="font-sans font-normal ${textMuted}">${escapeHtml(tx.date)}</div></td>
                             <td class="px-5 py-3 font-medium">${escapeHtml(tx.partyName)}</td>
-                            <td class="px-5 py-3 text-xs">${escapeHtml(acc?.name || tx.paymentMode || 'Bank')}</td>
+                            <td class="px-5 py-3 text-xs">${escapeHtml(acc?.name || 'Direct')}</td>
                             <td class="px-5 py-3 text-right text-emerald-400 tabular-nums">${formatINR(tx.taxAmount)}</td>
                             <td class="px-5 py-3 text-right font-bold tabular-nums">${formatINR(tx.total)}</td>
                           </tr>`;
@@ -1706,24 +1709,24 @@
 
         // 4. INVENTORY & FACTORY
         else if (state.activeTab === 'inventory') {
-          const activeBom = compBoms[0];
+          const bom = compBoms[0];
           tabHtml = `
             <div class="space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h1 class="text-2xl font-bold tracking-tight">Inventory, Godowns & Manufacturing BOM</h1>
-                  <p class="text-xs sm:text-sm ${textMuted}">Dual-Unit Item Master, Multi-Godown Stock & Production Runs with Bhuka Scrap Recovery</p>
+                  <p class="text-xs sm:text-sm ${textMuted}">Item Master, Live Multi-Godown Stock & Production Runs with Bhuka Scrap Recovery</p>
                 </div>
                 <button id="open-add-item-btn" class="px-4 py-2.5 text-xs font-bold flex items-center gap-2 self-start ${primaryBtn}">
-                  <i data-lucide="plus" class="w-4 h-4"></i> Add Item / Raw Material
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add Item / Material
                 </button>
               </div>
 
               <div class="flex flex-wrap gap-2">
                 ${[
-                  { id: 'items', label: 'Item Master & Stock' },
+                  { id: 'items', label: 'Item Master' },
                   { id: 'bom', label: 'BOM & Production Runs' },
-                  { id: 'godowns', label: 'Godown Stock & Transfers' }
+                  { id: 'godowns', label: 'Godown Stock' }
                 ]
                   .map(
                     (tb) => `
@@ -1742,9 +1745,9 @@
                     <table class="w-full text-sm text-left">
                       <thead class="text-xs uppercase ${bgSubtle} ${textMuted}">
                         <tr>
-                          <th class="px-5 py-3">Item / SKU / HSN</th>
-                          <th class="px-5 py-3">Type</th>
-                          <th class="px-5 py-3 text-right">Sale / Wholesale</th>
+                          <th class="px-5 py-3">Item & SKU</th>
+                          <th class="px-5 py-3">HSN</th>
+                          <th class="px-5 py-3 text-right">Sale Price</th>
                           <th class="px-5 py-3 text-right">Live Stock</th>
                           <th class="px-5 py-3 text-right">Edit</th>
                         </tr>
@@ -1755,22 +1758,12 @@
                             const total = getTotalStock(it);
                             const low = it.minStockAlert > 0 && total <= it.minStockAlert;
                             return `
-                            <tr class="hover:bg-purple-500/5">
-                              <td class="px-5 py-3.5">
-                                <div class="font-semibold">${escapeHtml(it.name)}</div>
-                                <div class="text-xs font-mono ${textMuted}">${escapeHtml(it.sku)} • HSN ${escapeHtml(it.hsnSac)} • GST ${it.taxRate}%</div>
-                              </td>
-                              <td class="px-5 py-3.5 text-xs">${escapeHtml(it.itemType)}</td>
-                              <td class="px-5 py-3.5 text-right tabular-nums text-xs">
-                                <div class="font-bold text-sm">${formatINR(it.salePrice)}</div>
-                                <div class="${textMuted}">WS: ${formatINR(it.wholesalePrice)}</div>
-                              </td>
-                              <td class="px-5 py-3.5 text-right font-bold tabular-nums ${low ? 'text-rose-400' : 'text-emerald-400'}">
-                                ${it.itemType === 'Service' ? 'Service' : `${total} ${escapeHtml(it.primaryUnit)}`}
-                              </td>
-                              <td class="px-5 py-3.5 text-right">
-                                <button data-edit-item="${it.id}" class="text-xs px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-400 font-semibold">Edit</button>
-                              </td>
+                            <tr>
+                              <td class="px-5 py-3 font-semibold">${escapeHtml(it.name)}<div class="font-mono text-xs font-normal ${textMuted}">${escapeHtml(it.sku)} • ${escapeHtml(it.itemType)}</div></td>
+                              <td class="px-5 py-3 font-mono text-xs">${escapeHtml(it.hsnSac)}</td>
+                              <td class="px-5 py-3 text-right font-bold tabular-nums">${formatINR(it.salePrice)}</td>
+                              <td class="px-5 py-3 text-right font-bold tabular-nums ${low ? 'text-rose-400' : 'text-emerald-400'}">${total} ${escapeHtml(it.primaryUnit)}</td>
+                              <td class="px-5 py-3 text-right"><button data-edit-item="${it.id}" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 font-semibold">Edit</button></td>
                             </tr>`;
                           })
                           .join('')}
@@ -1783,25 +1776,24 @@
                   ? `
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                   <form id="bom-run-form" class="p-5 border ${bgCard} space-y-4">
-                    <h2 class="font-bold text-base">Execute Manufacturing Batch (BOM + Bhuka Scrap)</h2>
-                    <p class="text-xs ${textMuted}">${activeBom ? escapeHtml(activeBom.name) : 'Configure raw material & finished items to run production'}</p>
-                    <div>
-                      <label class="text-xs font-semibold ${textMuted}">Quantity to Produce (Pcs)</label>
-                      <input id="bom-qty-input" type="number" min="1" value="100" class="mt-1 w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent text-sm font-bold" />
+                    <h2 class="font-bold text-base">Run Manufacturing Batch (BOM)</h2>
+                    <p class="text-xs ${textMuted}">${bom ? escapeHtml(bom.name) : 'Configure a BOM recipe for this company'}</p>
+                    <div class="flex gap-3">
+                      <input id="bom-qty-input" type="number" min="1" value="100" class="flex-1 px-3 py-2 rounded-xl border ${borderCol} bg-transparent text-sm font-bold" />
+                      <button type="submit" class="px-4 py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold">Execute Batch</button>
                     </div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-sm">Run Production Batch</button>
                   </form>
                   <div class="p-5 border ${bgCard} space-y-2.5">
-                    <h2 class="font-bold text-base">Recent Production Runs</h2>
+                    <h2 class="font-bold text-base">Production History</h2>
                     ${
                       compRuns.length === 0
-                        ? `<p class="text-xs ${textMuted}">No production runs logged yet.</p>`
+                        ? `<p class="text-xs ${textMuted}">No production runs recorded yet.</p>`
                         : compRuns
                             .map(
                               (r) => `
                           <div class="p-3 rounded-xl ${bgSubtle} text-xs">
-                            <div class="font-bold flex justify-between"><span>${escapeHtml(r.bomName)}</span><span>${escapeHtml(r.date)}</span></div>
-                            <div class="${textMuted} mt-1">+${r.qtyProduced} Pcs • Raw Used: -${r.rawUsedKg} Kg • Scrap Recovered: +${r.scrapRecoveredKg} Kg</div>
+                            <div class="font-bold">${escapeHtml(r.bomName)} • ${escapeHtml(r.date)}</div>
+                            <div class="${textMuted}">+${r.qtyProduced} Pcs • Raw: -${r.rawUsedKg} Kg • Scrap: +${r.scrapRecoveredKg} Kg</div>
                           </div>`
                             )
                             .join('')
@@ -1816,18 +1808,16 @@
                       (g) => `
                     <div class="p-5 border ${bgCard} space-y-2">
                       <div class="font-bold text-sm">${escapeHtml(g.name)} <span class="text-xs font-normal ${textMuted}">(${escapeHtml(g.location)})</span></div>
-                      <div class="space-y-1 text-xs pt-2">
-                        ${compItems
-                          .filter((it) => (it.stockByGodown?.[g.id] || 0) > 0)
-                          .map(
-                            (it) => `
-                          <div class="flex justify-between">
-                            <span>${escapeHtml(it.name)}</span>
-                            <span class="font-bold tabular-nums">${it.stockByGodown[g.id]} ${escapeHtml(it.primaryUnit)}</span>
-                          </div>`
-                          )
-                          .join('')}
-                      </div>
+                      ${compItems
+                        .filter((it) => (it.stockByGodown?.[g.id] || 0) > 0)
+                        .map(
+                          (it) => `
+                        <div class="flex justify-between text-xs">
+                          <span>${escapeHtml(it.name)}</span>
+                          <span class="font-bold tabular-nums">${it.stockByGodown[g.id]} ${escapeHtml(it.primaryUnit)}</span>
+                        </div>`
+                        )
+                        .join('')}
                     </div>`
                     )
                     .join('')}
@@ -1840,9 +1830,7 @@
 
         // 5. PARTIES & CRM
         else if (state.activeTab === 'parties') {
-          const shownParties =
-            state.ui.partyGroup === 'ALL' ? compParties : compParties.filter((p) => p.group === state.ui.partyGroup);
-
+          const shownParties = state.ui.partyGroup === 'ALL' ? compParties : compParties.filter((p) => p.group === state.ui.partyGroup);
           tabHtml = `
             <div class="space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1858,10 +1846,10 @@
               <div class="flex flex-wrap gap-2">
                 ${['ALL', 'Domestic Dealers', 'Export Buyers', 'Raw Material Vendors']
                   .map(
-                    (g) => `
-                  <button data-party-group="${g}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
-                      state.ui.partyGroup === g ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : `${bgCard} ${textMuted}`
-                    }">${g}</button>`
+                    (grp) => `
+                  <button data-party-group="${grp}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
+                      state.ui.partyGroup === grp ? 'bg-[#7C3AED] text-white border-[#7C3AED]' : `${bgCard} ${textMuted}`
+                    }">${grp}</button>`
                   )
                   .join('')}
               </div>
@@ -1885,6 +1873,7 @@
                           </div>
                         </div>
                         <div class="mt-2 text-xs font-mono ${textMuted}">GSTIN: ${escapeHtml(p.gstin)} • ${escapeHtml(p.phone)}</div>
+                        ${p.billingAddr ? `<div class="mt-1 text-xs ${textMuted} flex items-start gap-1"><span class="font-semibold">Address:</span> <span>${escapeHtml(p.billingAddr)}</span></div>` : ''}
                         <div class="mt-3">
                           <div class="flex justify-between text-[11px] mb-1 ${textMuted}">
                             <span>Credit Limit: ${formatINR(p.creditLimit)} (${p.creditDays}d)</span>
@@ -1895,16 +1884,12 @@
                           </div>
                         </div>
                       </div>
-                      <div class="pt-3 border-t ${borderCol} flex items-center justify-between text-xs">
+                      <div class="pt-3 border-t ${borderCol} flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                          <button data-view-ledger="${p.id}" class="font-semibold text-[#B57BFF] hover:underline">View Ledger</button>
-                          <button data-edit-party="${p.id}" class="font-semibold text-amber-400 hover:underline">Edit</button>
+                          <button data-view-ledger="${p.id}" class="text-xs font-semibold text-[#B57BFF] hover:underline">View Ledger</button>
+                          <button data-edit-party="${p.id}" class="text-xs font-semibold text-amber-400 hover:underline">Edit</button>
                         </div>
-                        ${
-                          p.currentBal > 0
-                            ? `<button data-remind-party="${escapeHtml(p.name)}" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-semibold">WhatsApp Reminder</button>`
-                            : ''
-                        }
+                        ${p.currentBal > 0 ? `<button data-remind-party="${escapeHtml(p.name)}" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-semibold">WhatsApp Reminder</button>` : ''}
                       </div>
                     </div>`;
                   })
@@ -1916,108 +1901,88 @@
 
         // 6. CASH, BANK & ASSETS
         else if (state.activeTab === 'banking') {
-          if (isSalesman) {
-            tabHtml = `
-              <div class="p-10 border ${bgCard} text-center space-y-2">
-                <i data-lucide="lock" class="w-8 h-8 mx-auto text-amber-400"></i>
-                <h2 class="font-bold text-base">Treasury, Bank Balances & Fixed Assets Restricted</h2>
-                <p class="text-xs max-w-md mx-auto ${textMuted}">The <b>Salesman</b> role cannot view company Cash/Bank balances, Loans, or Fixed Assets.</p>
+          const nonLoanAccs = compAccounts.filter((a) => a.type !== 'Loan');
+          tabHtml = isSalesman
+            ? `<div class="p-10 border ${bgCard} text-center space-y-2"><h2 class="font-bold">Treasury & Bank Balances Restricted</h2><p class="text-xs ${textMuted}">Switch role to Admin or Accountant in Utilities & Settings.</p></div>`
+            : `
+            <div class="space-y-6">
+              <div>
+                <h1 class="text-2xl font-bold tracking-tight">Cash, Bank, Cheques & Fixed Assets</h1>
+                <p class="text-xs sm:text-sm ${textMuted}">Live Liquidity Registers, Contra Transfers, Cheque Lifecycle & Fixed Assets</p>
               </div>
-            `;
-          } else {
-            const nonLoan = compAccounts.filter((a) => a.type !== 'Loan');
-            tabHtml = `
-              <div class="space-y-6">
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                ${compAccounts
+                  .map(
+                    (a) => `
+                  <div class="p-4 border ${bgCard}">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#7C3AED]/15 text-[#B57BFF]">${escapeHtml(a.type)}</span>
+                    <div class="font-semibold text-sm mt-3">${escapeHtml(a.name)}</div>
+                    <div class="text-xl font-bold mt-1 tabular-nums ${a.balance < 0 ? 'text-rose-400' : ''}">${formatINR(a.balance)}</div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+
+              <form id="contra-form" class="p-5 border ${bgCard} grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
                 <div>
-                  <h1 class="text-2xl font-bold tracking-tight">Cash, Bank, Contra, Cheques & Fixed Assets</h1>
-                  <p class="text-xs sm:text-sm ${textMuted}">Live Liquidity Registers, Contra Transfers, Cheque Status & Depreciation Register</p>
+                  <label class="font-semibold ${textMuted}">From Account</label>
+                  <select id="contra-from" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
+                    ${nonLoanAccs.map((a) => `<option value="${a.id}" class="text-slate-900">${escapeHtml(a.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-semibold ${textMuted}">To Account</label>
+                  <select id="contra-to" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
+                    ${nonLoanAccs.map((a, i) => `<option value="${a.id}" ${i === 1 ? 'selected' : ''} class="text-slate-900">${escapeHtml(a.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-semibold ${textMuted}">Contra Amount ₹</label>
+                  <input id="contra-amt" type="number" min="1" value="25000" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-bold" />
+                </div>
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-[#7C3AED] text-white font-bold">Post Contra Transfer</button>
+              </form>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="border ${bgCard} overflow-hidden">
+                  <div class="px-5 py-4 border-b ${borderCol} font-bold text-sm">Cheque Lifecycle (Click status to advance)</div>
+                  <div class="divide-y ${borderCol}">
+                    ${compCheques
+                      .map(
+                        (c) => `
+                      <div class="px-5 py-3 flex items-center justify-between text-xs">
+                        <div><span class="font-mono font-bold">#${escapeHtml(c.chequeNo)}</span> • ${escapeHtml(c.partyName)}<div class="${textMuted}">Due: ${escapeHtml(c.dueDate)}</div></div>
+                        <div class="flex items-center gap-3">
+                          <span class="font-bold tabular-nums">${formatINR(c.amount)}</span>
+                          <button data-cycle-cheque="${c.id}" class="px-2.5 py-1 rounded-full font-semibold bg-[#7C3AED]/15 text-[#B57BFF]">${escapeHtml(c.status)}</button>
+                        </div>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  ${compAccounts
-                    .map(
-                      (a) => `
-                    <div class="p-4 border ${bgCard}">
-                      <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#7C3AED]/15 text-[#B57BFF]">${escapeHtml(a.type)}</span>
-                      <div class="font-semibold text-sm mt-3">${escapeHtml(a.name)}</div>
-                      <div class="text-xl font-bold mt-1 tabular-nums ${a.balance < 0 ? 'text-rose-400' : ''}">${formatINR(a.balance)}</div>
-                    </div>`
-                    )
-                    .join('')}
-                </div>
-
-                <form id="contra-form" class="p-5 border ${bgCard} grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs">
-                  <div>
-                    <label class="${textMuted}">From Account</label>
-                    <select id="contra-from" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
-                      ${nonLoan.map((a) => `<option value="${a.id}" class="text-slate-900">${escapeHtml(a.name)}</option>`).join('')}
-                    </select>
+                <div class="border ${bgCard} overflow-hidden">
+                  <div class="px-5 py-4 border-b ${borderCol} flex items-center justify-between">
+                    <span class="font-bold text-sm">Fixed Assets Register</span>
+                    <button id="run-dep-btn" class="text-xs px-3 py-1 rounded-lg bg-amber-500 text-white font-bold">Run Depreciation</button>
                   </div>
-                  <div>
-                    <label class="${textMuted}">To Account</label>
-                    <select id="contra-to" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
-                      ${nonLoan.map((a, idx) => `<option value="${a.id}" ${idx === 1 ? 'selected' : ''} class="text-slate-900">${escapeHtml(a.name)}</option>`).join('')}
-                    </select>
-                  </div>
-                  <div>
-                    <label class="${textMuted}">Contra Amount ₹</label>
-                    <input id="contra-amt" type="number" min="1" value="25000" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-bold" />
-                  </div>
-                  <button type="submit" class="py-2.5 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold">Post Contra Transfer</button>
-                </form>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <div class="border ${bgCard} overflow-hidden">
-                    <div class="px-5 py-4 border-b ${borderCol} font-bold text-sm">Cheque Lifecycle</div>
-                    <table class="w-full text-xs text-left">
-                      <thead class="uppercase ${bgSubtle} ${textMuted}">
-                        <tr><th class="px-4 py-2.5">Cheque</th><th class="px-4 py-2.5">Party</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5 text-center">Status</th></tr>
-                      </thead>
-                      <tbody class="divide-y ${borderCol}">
-                        ${compCheques
-                          .map(
-                            (c) => `
-                          <tr>
-                            <td class="px-4 py-3 font-mono font-bold">#${escapeHtml(c.chequeNo)}</td>
-                            <td class="px-4 py-3">${escapeHtml(c.partyName)}</td>
-                            <td class="px-4 py-3 text-right font-bold tabular-nums">${formatINR(c.amount)}</td>
-                            <td class="px-4 py-3 text-center">
-                              <button data-cycle-cheque="${c.id}" class="px-2.5 py-1 rounded-full font-semibold bg-amber-500/15 text-amber-400">${escapeHtml(c.status)}</button>
-                            </td>
-                          </tr>`
-                          )
-                          .join('')}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div class="border ${bgCard} overflow-hidden">
-                    <div class="px-5 py-4 border-b ${borderCol} flex items-center justify-between">
-                      <span class="font-bold text-sm">Fixed Assets Register</span>
-                      <button id="run-dep-btn" class="text-xs px-3 py-1 rounded-lg bg-amber-500 text-white font-bold">Apply Depreciation</button>
-                    </div>
-                    <table class="w-full text-xs text-left">
-                      <thead class="uppercase ${bgSubtle} ${textMuted}">
-                        <tr><th class="px-4 py-2.5">Asset</th><th class="px-4 py-2.5 text-right">Rate</th><th class="px-4 py-2.5 text-right">Book Value</th></tr>
-                      </thead>
-                      <tbody class="divide-y ${borderCol}">
-                        ${compAssets
-                          .map(
-                            (as) => `
-                          <tr>
-                            <td class="px-4 py-3 font-semibold">${escapeHtml(as.name)}</td>
-                            <td class="px-4 py-3 text-right text-amber-400">${as.depRate}%</td>
-                            <td class="px-4 py-3 text-right font-bold text-[#B57BFF] tabular-nums">${formatINR(as.bookValue)}</td>
-                          </tr>`
-                          )
-                          .join('')}
-                      </tbody>
-                    </table>
+                  <div class="divide-y ${borderCol}">
+                    ${compAssets
+                      .map(
+                        (as) => `
+                      <div class="px-5 py-3 flex items-center justify-between text-xs">
+                        <div><div class="font-semibold">${escapeHtml(as.name)}</div><div class="${textMuted}">${escapeHtml(as.category)} • ${as.depRate}% Dep.</div></div>
+                        <div class="font-bold text-[#B57BFF] tabular-nums">${formatINR(as.bookValue)}</div>
+                      </div>`
+                      )
+                      .join('')}
                   </div>
                 </div>
               </div>
-            `;
-          }
+            </div>
+          `;
         }
 
         // 7. REPORTS & GST
@@ -2215,6 +2180,16 @@
                         <label class="block mb-1 font-semibold ${textMuted}">Registered Office / Factory Address</label>
                         <input id="comp-addr" value="${escapeHtml(comp.address || '')}" class="w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
                       </div>
+                      <div>
+                        <label class="block mb-1 font-semibold ${textMuted}">Company Phone / Tel.</label>
+                        <input id="comp-phone" placeholder="9413577774" value="${escapeHtml(comp.phone || '')}" class="w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-mono" />
+                      </div>
+                      <div>
+                        <label class="block mb-1 font-semibold ${textMuted}">Company Email</label>
+                        <input id="comp-email" type="email" placeholder="accounts@company.com" value="${escapeHtml(comp.email || '')}" class="w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label class="block mb-1 font-semibold ${textMuted}">Invoice Bank Name</label>
                         <input id="comp-bank" value="${escapeHtml(comp.bankName || '')}" class="w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
@@ -2442,30 +2417,31 @@
                     ${renderValtrixLogo('w-12 h-12')}
                     <div>
                       <div class="flex items-center gap-1.5">
-                        <h3 class="font-bold text-base">Download Valtrix ERP App</h3>
-                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">FREE</span>
+                        <h2 class="font-bold text-base">Download Valtrix ERP App</h2>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">FREE</span>
                       </div>
-                      <p class="text-xs text-[#B57BFF] font-medium">Smarter by Design • ${isMobileAndroid ? 'Android App' : 'Desktop App'}</p>
+                      <p class="text-xs text-[#B57BFF] font-medium mt-0.5">
+                        ${isMobileAndroid ? 'Install on Android Home Screen' : 'Install Desktop App on Windows / Mac'}
+                      </p>
                     </div>
                   </div>
                   <button type="button" id="close-install-app-modal" class="p-1.5 rounded-lg hover:bg-purple-500/15">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    <i data-lucide="x" class="w-4 h-4"></i>
                   </button>
                 </div>
 
                 <p class="text-xs leading-relaxed ${textMuted}">
-                  Install <b>Valtrix ERP</b> directly on your ${isMobileAndroid ? 'Android phone' : 'computer'} for instant home-screen / desktop launch, full-screen workspace, and offline billing support.
+                  Install <b>Valtrix ERP</b> as a fast, standalone ${isMobileAndroid ? 'Android' : 'Desktop'} app with instant launch, offline GST billing, and automatic cloud sync.
                 </p>
 
                 ${
                   !state.pwa.deferredPrompt
-                    ? `<div class="p-3 rounded-xl ${bgSubtle} text-[11px] space-y-1 ${textMuted}">
-                        <div class="font-semibold text-purple-200">Quick Manual Install Tip:</div>
-                        <div>${
+                    ? `<div class="p-3 rounded-xl ${bgSubtle} text-[11px] leading-relaxed ${textMuted}">
+                        ${
                           isMobileAndroid
-                            ? 'Tap your browser menu (<b>⋮</b>) in the top-right corner and choose <b>Install app</b> or <b>Add to Home screen</b>.'
-                            : 'Click the <b>Install icon (⊕)</b> in the right side of your browser address bar, or open browser menu (<b>⋮</b>) → <b>Install Valtrix ERP</b>.'
-                        }</div>
+                            ? 'Tip: Tap your browser menu (<b>⋮</b>) → <b>Install app</b> or <b>Add to Home screen</b> to install immediately.'
+                            : 'Tip: Click the <b>Install icon</b> in your browser address bar (or Menu → <b>Save and share → Install Valtrix ERP</b>).'
+                        }
                       </div>`
                     : ''
                 }
@@ -2474,8 +2450,9 @@
                   <button type="button" id="later-install-app-btn" class="px-4 py-2.5 rounded-xl border ${borderCol} text-xs font-semibold">
                     Maybe Later
                   </button>
-                  <button type="button" id="confirm-install-app-btn" class="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-purple-700/30">
-                    <i data-lucide="download" class="w-4 h-4"></i> Download & Install App
+                  <button type="button" id="confirm-install-app-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-purple-700/30">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    ${state.pwa.deferredPrompt ? 'Install Now' : 'Got It'}
                   </button>
                 </div>
               </div>
@@ -2483,17 +2460,17 @@
           `;
         }
 
-        // Google Sign-In Screen Modal (Transitions into "Signed In • Your Data is Synced")
+        // Google Sign-In Modal (with Post-Login Success State)
         if (state.ui.googleSignInModalOpen) {
-          const isSignedInDone = state.ui.googleSignInCompleted && state.isGoogleSignedIn;
+          const isSuccess = state.ui.googleSignInCompleted && state.isGoogleSignedIn;
           modalHtml += `
-            <div id="google-signin-modal-backdrop" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-              <div class="w-full max-w-md p-6 border ${bgCard} space-y-5 shadow-2xl">
+            <div class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+              <div class="w-full max-w-md p-6 border ${bgCard} space-y-4 shadow-2xl">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2.5">
                     ${renderValtrixLogo('w-9 h-9')}
                     <div>
-                      <h3 class="font-bold text-base">${isSignedInDone ? 'Logged in Successfully' : 'Sign in to Valtrix ERP'}</h3>
+                      <h2 class="font-bold text-base">${isSuccess ? 'Logged in Successfully!' : 'Sign in to Valtrix ERP'}</h2>
                       <p class="text-[11px] text-[#B57BFF]">Smarter by Design</p>
                     </div>
                   </div>
@@ -2501,29 +2478,26 @@
                 </div>
 
                 ${
-                  isSignedInDone
+                  isSuccess
                     ? `
-                  <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-center space-y-2">
-                    <div class="w-11 h-11 mx-auto rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                      <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                  <div class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 space-y-1.5 text-xs">
+                    <div class="font-bold text-emerald-400 flex items-center gap-1.5">
+                      <i data-lucide="check-circle-2" class="w-4 h-4"></i> Your data is synced
                     </div>
-                    <div class="text-base font-extrabold text-emerald-300">Logged in successfully!</div>
-                    <p class="text-xs ${textMuted}">
-                      Signed in as <span class="font-semibold text-slate-100">${escapeHtml(state.currentUserEmail)}</span>. Your data is synced and ready.
-                    </p>
+                    <div class="${textMuted}">Signed in as <b class="text-slate-100">${escapeHtml(state.currentUserEmail)}</b> (${escapeHtml(state.activeRole)})</div>
                   </div>
-                  <button id="done-google-signin-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+                  <button id="done-google-signin-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-700/30">
                     <span>Continue to Valtrix ERP</span>
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                   </button>
                 `
                     : `
-                  <p class="text-xs ${textMuted}">
+                  <p class="text-xs leading-relaxed ${textMuted}">
                     Sign in with your Google account to link all Valtrix ERP records and share database access with your invited Accountant.
                   </p>
-
-                  <button id="popup-google-oauth-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-                    <i data-lucide="log-in" class="w-4 h-4 text-[#7C3AED]"></i> Sign in with Google
+                  <button id="popup-google-oauth-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow-md">
+                    <i data-lucide="log-in" class="w-4 h-4 text-[#7C3AED]"></i>
+                    <span>Sign in with Google</span>
                   </button>
                 `
                 }
@@ -2532,46 +2506,43 @@
           `;
         }
 
-        // Reset Confirmation & PIN Modal
+        // Reset All Data Confirmation Modal
         if (state.ui.resetModalOpen) {
           modalHtml += `
-            <div id="reset-modal-backdrop" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+            <div class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
               <form id="confirm-reset-form" class="w-full max-w-sm p-6 border ${bgCard} space-y-4 shadow-2xl">
                 <div class="flex items-center justify-between">
-                  <h3 class="font-bold text-base text-rose-400 flex items-center gap-2">
-                    <i data-lucide="alert-triangle" class="w-5 h-5"></i> Confirm Complete Data Reset
-                  </h3>
+                  <h2 class="font-bold text-base text-rose-400 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i> Confirm Data Reset
+                  </h2>
                   <button type="button" id="close-reset-modal"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
                 <p class="text-xs ${textMuted}">
-                  Are you sure you want to wipe all invoices, parties, items, assets, and reset all cash/bank balances to ₹0? This cannot be undone.
+                  This will wipe all invoices, stock, parties, and reset all cash/bank balances to ₹0. Enter your 4-digit PIN to confirm.
                 </p>
-                <div>
-                  <label class="block text-xs font-semibold mb-1.5 ${textMuted}">Enter 4-Digit Security PIN to Confirm</label>
-                  <input id="reset-pin-input" type="password" maxlength="4" autofocus required placeholder="• • • •"
-                    class="w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent font-mono text-center text-lg tracking-[0.5em] font-bold" />
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
+                <input id="reset-pin-input" type="password" maxlength="4" required autofocus placeholder="• • • •"
+                  class="w-full py-2.5 px-3 rounded-xl border ${borderCol} bg-transparent font-mono text-center text-lg tracking-[0.5em] font-bold" />
+                <div class="flex justify-end gap-2">
                   <button type="button" id="cancel-reset-btn" class="px-4 py-2 rounded-xl border ${borderCol} text-xs font-semibold">Cancel</button>
-                  <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirm & Reset</button>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Reset All Data</button>
                 </div>
               </form>
             </div>
           `;
         }
 
-        // Create / Edit Invoice Modal
+        // Invoice Creator / Editor Modal
         if (state.ui.invoiceModal.open) {
-          const editTx = state.ui.invoiceModal.editingId
-            ? state.transactions.find((t) => t.id === state.ui.invoiceModal.editingId)
-            : null;
+          const editTx = state.ui.invoiceModal.editingId ? state.transactions.find((t) => t.id === state.ui.invoiceModal.editingId) : null;
           const customers = compParties.filter((p) => p.type === 'Customer');
           const nonLoanAccs = compAccounts.filter((a) => a.type !== 'Loan');
-          const firstLine = editTx?.items?.[0] || { itemId: compItems[0]?.id || '', qty: 50, rate: compItems[0]?.salePrice || 100 };
+          const firstLine = editTx?.items?.[0];
+          const selectedParty = customers.find((p) => p.id === (editTx?.partyId || customers[0]?.id));
+          const defaultPosCode = selectedParty?.stateCode || comp.stateCode || '24';
 
           modalHtml += `
-            <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto">
-              <form id="invoice-editor-form" class="w-full max-w-xl p-6 border ${bgCard} space-y-4 shadow-2xl my-auto">
+            <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
+              <form id="invoice-editor-form" class="w-full max-w-2xl p-6 border ${bgCard} space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
                 <div class="flex items-center justify-between">
                   <h2 class="font-bold text-lg">${editTx ? `Edit Voucher (${escapeHtml(editTx.docNo)})` : 'Create Sales / Export Voucher'}</h2>
                   <button type="button" id="close-invoice-modal"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -2580,107 +2551,459 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <label class="font-semibold ${textMuted}">Voucher Type</label>
-                    <select id="inv-doc-type" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-semibold">
-                      ${['Sale', 'BillOfSupply', 'ExportSale', 'Estimate', 'Proforma', 'SaleOrder', 'DeliveryChallan', 'CreditNote', 'PaymentIn']
-                        .map((dt) => `<option value="${dt}" ${editTx?.docType === dt ? 'selected' : ''} class="text-slate-900">${dt}</option>`)
-                        .join('')}
+                    <select id="inv-doc-type" class="mt-1 w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent font-semibold">
+                      <option value="Sale" ${editTx?.docType === 'Sale' ? 'selected' : ''} class="text-slate-900">Tax Invoice (GST)</option>
+                      <option value="BillOfSupply" ${editTx?.docType === 'BillOfSupply' ? 'selected' : ''} class="text-slate-900">Bill of Supply (Non-GST)</option>
+                      <option value="ExportSale" ${editTx?.docType === 'ExportSale' ? 'selected' : ''} class="text-slate-900">Export Invoice (LUT)</option>
+                      <option value="Estimate" ${editTx?.docType === 'Estimate' ? 'selected' : ''} class="text-slate-900">Estimate / Quotation</option>
+                      <option value="Proforma" ${editTx?.docType === 'Proforma' ? 'selected' : ''} class="text-slate-900">Proforma Invoice</option>
+                      <option value="SaleOrder" ${editTx?.docType === 'SaleOrder' ? 'selected' : ''} class="text-slate-900">Sale Order</option>
+                      <option value="DeliveryChallan" ${editTx?.docType === 'DeliveryChallan' ? 'selected' : ''} class="text-slate-900">Delivery Challan</option>
+                      <option value="CreditNote" ${editTx?.docType === 'CreditNote' ? 'selected' : ''} class="text-slate-900">Credit Note</option>
+                      <option value="PaymentIn" ${editTx?.docType === 'PaymentIn' ? 'selected' : ''} class="text-slate-900">Payment-In Receipt</option>
                     </select>
                   </div>
                   <div>
-                    <label class="font-semibold ${textMuted}">Voucher No</label>
-                    <input id="inv-doc-no" value="${escapeHtml(editTx?.docNo || '')}" placeholder="Auto-generated" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-mono" />
+                    <label class="font-semibold ${textMuted}">Invoice No</label>
+                    <input id="inv-doc-no" placeholder="Auto-generated if blank" value="${escapeHtml(editTx?.docNo || '')}" class="mt-1 w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent font-mono" />
                   </div>
                   <div>
                     <label class="font-semibold ${textMuted}">Date</label>
-                    <input id="inv-date" type="date" value="${escapeHtml(editTx?.date || todayStr)}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                    <input id="inv-date" type="date" value="${escapeHtml(editTx?.date || getTodayISO())}" class="mt-1 w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <label class="font-semibold ${textMuted}">Customer / Buyer</label>
-                    <select id="inv-party" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
-                      ${customers.map((c) => `<option value="${c.id}" ${editTx?.partyId === c.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(c.name)} (${escapeHtml(c.country)})</option>`).join('')}
+                    <select id="inv-party" class="mt-1 w-full px-3 py-2.5 rounded-xl border ${borderCol} bg-transparent">
+                      ${customers.map((p) => `<option value="${p.id}" ${editTx?.partyId === p.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(p.name)} (${escapeHtml(p.country)})</option>`).join('')}
                     </select>
                   </div>
                   <div class="grid grid-cols-2 gap-2">
                     <div>
                       <label class="font-semibold ${textMuted}">Status</label>
-                      <select id="inv-status" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent font-semibold">
+                      <select id="inv-status" class="mt-1 w-full px-2.5 py-2.5 rounded-xl border ${borderCol} bg-transparent font-semibold">
                         <option value="Unpaid" ${editTx?.status === 'Unpaid' ? 'selected' : ''} class="text-slate-900">Unpaid</option>
                         <option value="Paid" ${editTx?.status === 'Paid' ? 'selected' : ''} class="text-slate-900">Paid</option>
                       </select>
                     </div>
                     <div>
                       <label class="font-semibold ${textMuted}">Godown</label>
-                      <select id="inv-godown" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent">
+                      <select id="inv-godown" class="mt-1 w-full px-2.5 py-2.5 rounded-xl border ${borderCol} bg-transparent">
                         ${compGodowns.map((g) => `<option value="${g.id}" ${editTx?.godownId === g.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(g.name)}</option>`).join('')}
                       </select>
                     </div>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <label class="font-semibold ${textMuted}">Bank / Cash Account (if Paid)</label>
+                    <label class="font-semibold ${textMuted}">Deposit Account</label>
                     <select id="inv-account" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
                       ${nonLoanAccs.map((a) => `<option value="${a.id}" ${editTx?.accountId === a.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(a.name)}</option>`).join('')}
                     </select>
                   </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="font-semibold ${textMuted}">Export Currency</label>
-                      <select id="inv-currency" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent">
-                        ${['INR', 'USD', 'EUR', 'GBP'].map((cur) => `<option value="${cur}" ${(editTx?.currency || 'INR') === cur ? 'selected' : ''} class="text-slate-900">${cur}</option>`).join('')}
-                      </select>
-                    </div>
-                    <div>
-                      <label class="font-semibold ${textMuted}">Ex. Rate ₹</label>
-                      <input id="inv-exrate" type="number" step="0.1" value="${editTx?.exchangeRate || 1}" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent" />
-                    </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">Currency</label>
+                    <select id="inv-currency" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-semibold">
+                      <option value="INR" ${(!editTx?.currency || editTx?.currency === 'INR') ? 'selected' : ''} class="text-slate-900">INR (₹)</option>
+                      <option value="USD" ${editTx?.currency === 'USD' ? 'selected' : ''} class="text-slate-900">USD ($)</option>
+                      <option value="EUR" ${editTx?.currency === 'EUR' ? 'selected' : ''} class="text-slate-900">EUR (€)</option>
+                      <option value="GBP" ${editTx?.currency === 'GBP' ? 'selected' : ''} class="text-slate-900">GBP (£)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">Ex. Rate (to ₹)</label>
+                    <input id="inv-exrate" type="number" step="0.01" value="${editTx?.exchangeRate || 1}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                  </div>
+                </div>
+
+                <!-- Essential GST, Dispatch & Commercial Invoice Details -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label class="font-semibold ${textMuted}">Place of Supply</label>
+                    <select id="inv-pos" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
+                      <option value="24" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '24' ? 'selected' : ''} class="text-slate-900">Gujarat (24)</option>
+                      <option value="27" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '27' ? 'selected' : ''} class="text-slate-900">Maharashtra (27)</option>
+                      <option value="07" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '07' ? 'selected' : ''} class="text-slate-900">Delhi (07)</option>
+                      <option value="08" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '08' ? 'selected' : ''} class="text-slate-900">Rajasthan (08)</option>
+                      <option value="09" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '09' ? 'selected' : ''} class="text-slate-900">Uttar Pradesh (09)</option>
+                      <option value="29" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '29' ? 'selected' : ''} class="text-slate-900">Karnataka (29)</option>
+                      <option value="33" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '33' ? 'selected' : ''} class="text-slate-900">Tamil Nadu (33)</option>
+                      <option value="36" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '36' ? 'selected' : ''} class="text-slate-900">Telangana (36)</option>
+                      <option value="96" ${(editTx?.placeOfSupplyCode || defaultPosCode) === '96' ? 'selected' : ''} class="text-slate-900">Foreign Country (96)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">Reverse Charge</label>
+                    <select id="inv-rcm" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
+                      <option value="N" ${(editTx?.reverseCharge || 'N') === 'N' ? 'selected' : ''} class="text-slate-900">N (No)</option>
+                      <option value="Y" ${editTx?.reverseCharge === 'Y' ? 'selected' : ''} class="text-slate-900">Y (Yes)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">Payment Terms / Due</label>
+                    <input id="inv-terms" placeholder="e.g. Net 30 Days" value="${escapeHtml(editTx?.paymentTerms || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label class="font-semibold ${textMuted}">Buyer PO / Order No.</label>
+                    <input id="inv-po" placeholder="e.g. PO-2026-882" value="${escapeHtml(editTx?.poNumber || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                  </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">Transport / Vehicle / LR</label>
+                    <input id="inv-transport" placeholder="e.g. GJ-10-TX-4412 • LR #102" value="${escapeHtml(editTx?.transport || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
+                  </div>
+                  <div>
+                    <label class="font-semibold ${textMuted}">E-Way Bill No. (Optional)</label>
+                    <input id="inv-eway" placeholder="12-digit E-Way No." value="${escapeHtml(editTx?.eWayBillNo || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-mono" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-12 gap-2 text-xs">
-                  <div class="col-span-6">
+                  <div class="col-span-5">
                     <label class="font-semibold ${textMuted}">Item</label>
                     <select id="inv-item" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">
-                      ${compItems.map((it) => `<option value="${it.id}" ${firstLine.itemId === it.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(it.name)}</option>`).join('')}
+                      ${compItems.map((it) => `<option value="${it.id}" ${firstLine?.itemId === it.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(it.name)}</option>`).join('')}
                     </select>
                   </div>
-                  <div class="col-span-3">
+                  <div class="col-span-2">
                     <label class="font-semibold ${textMuted}">Qty</label>
-                    <input id="inv-qty" type="number" min="1" value="${firstLine.qty}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-bold" />
+                    <input id="inv-qty" type="number" min="1" value="${firstLine?.qty || 50}" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent font-bold" />
                   </div>
                   <div class="col-span-3">
-                    <label class="font-semibold ${textMuted}">Rate (INR ₹)</label>
-                    <input id="inv-rate" type="number" step="0.01" value="${firstLine.rate}" class="mt-1 w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-semibold" />
+                    <label class="font-semibold ${textMuted}">Rate (₹)</label>
+                    <input id="inv-rate" type="number" step="0.01" value="${firstLine?.rate || compItems[0]?.salePrice || 145}" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent font-semibold" />
+                  </div>
+                  <div class="col-span-2">
+                    <label class="font-semibold ${textMuted}">Disc %</label>
+                    <input id="inv-disc" type="number" min="0" max="100" step="0.1" value="${editTx?.discountPct || 0}" class="mt-1 w-full px-2.5 py-2 rounded-xl border ${borderCol} bg-transparent" />
                   </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
                   <button type="button" id="cancel-invoice-btn" class="px-4 py-2 rounded-xl border ${borderCol} text-xs font-semibold">Cancel</button>
-                  <button type="submit" class="px-5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold">
-                    ${editTx ? 'Update & Preview' : 'Save & Preview'}
-                  </button>
+                  <button type="submit" class="px-5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold">${editTx ? 'Update & Preview' : 'Save & Preview'}</button>
                 </div>
               </form>
             </div>
           `;
         }
 
-        // Invoice A4 / A5 Print Preview Modal (No QR Code, Reliable Print/PDF)
+        // Invoice A4 / A5 Print Preview Modal (Exact Copy of Scanned GST Tax Invoice Format for A4)
         if (state.ui.previewTxId) {
           const tx = state.transactions.find((t) => t.id === state.ui.previewTxId);
           if (tx) {
-            const isExp = tx.docType === 'ExportSale' && tx.currency && tx.currency !== 'INR';
+            const isForeignCur = tx.currency && tx.currency !== 'INR';
+            const isExp = tx.docType === 'ExportSale' || isForeignCur;
             const exRate = Math.max(0.01, Number(tx.exchangeRate) || 1);
-            const dispCur = isExp ? tx.currency : 'INR';
-            const fmtLine = (inrVal) => formatCurrency(isExp ? Number(inrVal) / exRate : Number(inrVal), dispCur);
+            const dispCur = isForeignCur ? tx.currency : 'INR';
+            const fmtLine = (inrVal) => formatCurrency(isForeignCur ? Number(inrVal) / exRate : Number(inrVal), dispCur);
+            const fmtNum = (val) =>
+              Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            const billedParty = state.parties.find((p) => p.id === tx.partyId) || {};
+            const partyGstin = billedParty.gstin || 'URP';
+            const partyStateCode =
+              tx.placeOfSupplyCode ||
+              billedParty.stateCode ||
+              (partyGstin.length >= 2 && /^\d{2}/.test(partyGstin) ? partyGstin.slice(0, 2) : comp.stateCode || '24');
+            const stateMap = {
+              '07': 'Delhi',
+              '08': 'Rajasthan',
+              '09': 'Uttar Pradesh',
+              '24': 'Gujarat',
+              '27': 'Maharashtra',
+              '29': 'Karnataka',
+              '33': 'Tamil Nadu',
+              '36': 'Telangana',
+              '96': 'Foreign Country'
+            };
+            const placeOfSupply = `${stateMap[partyStateCode] || comp.stateName || 'Gujarat'} (${partyStateCode})`;
+            const reverseChargeVal = tx.reverseCharge || 'N';
+            const formattedDate = tx.date && tx.date.includes('-') ? tx.date.split('-').reverse().join('.') : tx.date;
+
+            const isCgstSgst = tx.taxType === 'CGST+SGST';
+            const isIgst = tx.taxType === 'IGST';
+            const effectiveRate = tx.subtotal > 0 ? Number(((tx.taxAmount / tx.subtotal) * 100).toFixed(2)) : 0;
+            const halfRate = (effectiveRate / 2).toFixed(2);
+            const halfTax = Number((tx.taxAmount / 2).toFixed(2));
+            const totalQty = (tx.items || []).reduce((s, it) => s + Number(it.qty || 0), 0);
+            const unitSummary = (tx.items?.[0] && state.items.find((x) => x.id === tx.items[0].itemId)?.primaryUnit) || 'Pcs';
+
+            const contactLineParts = [];
+            if (comp.phone) contactLineParts.push(`Tel.: ${escapeHtml(comp.phone)}`);
+            if (comp.email) contactLineParts.push(`email: ${escapeHtml(comp.email)}`);
+            if (contactLineParts.length === 0 && comp.bankName) {
+              contactLineParts.push(`Bank: ${escapeHtml(comp.bankName)} (${escapeHtml(comp.accountNo || '')})`);
+            }
+
+            const a4ClassicInvoiceHtml = `
+              <div class="bg-white text-black font-sans text-[11px] leading-[1.35] select-text flex flex-col min-h-[268mm]">
+                <!-- Top GSTIN & Original Copy Header -->
+                <div class="flex justify-between items-center text-[11px] font-bold px-0.5 mb-0.5 shrink-0">
+                  <div>GSTIN : ${escapeHtml(comp.gstin)}</div>
+                  <div>Original Copy</div>
+                </div>
+
+                <!-- Centered Title & Company Header -->
+                <div class="text-center pb-2 shrink-0">
+                  <div class="font-bold text-[12px] tracking-wide uppercase underline underline-offset-2">
+                    ${tx.docType === 'ExportSale' ? 'COMMERCIAL EXPORT INVOICE' : tx.docType === 'Sale' ? 'TAX INVOICE' : escapeHtml(tx.docType.toUpperCase())}
+                  </div>
+                  <div class="font-extrabold text-[18px] tracking-wide uppercase mt-1 leading-tight">${escapeHtml(comp.name)}</div>
+                  <div class="text-[10.5px] uppercase mt-0.5">${escapeHtml(comp.address || '')}</div>
+                  ${contactLineParts.length > 0 ? `<div class="text-[10.5px] mt-0.5">${contactLineParts.join(' &nbsp; ')}</div>` : ''}
+                </div>
+
+                <!-- Outer Bordered Invoice Grid (Stretches to Fill Full A4 Page) -->
+                <div class="border border-black flex-1 flex flex-col">
+                  <!-- Party Details (Left) & Invoice Metadata (Right) -->
+                  <div class="grid grid-cols-12 border-b border-black shrink-0">
+                    <div class="col-span-7 border-r border-black">
+                      <div class="px-2.5 py-2 border-b border-black">
+                        <div class="font-bold underline text-[11px]">Billed to</div>
+                        <div class="font-bold uppercase text-[11.5px] mt-1">${escapeHtml(tx.partyName)}</div>
+                        ${billedParty.billingAddr ? `<div class="uppercase text-[10.5px] mt-0.5 whitespace-pre-line">${escapeHtml(billedParty.billingAddr)}</div>` : ''}
+                        <div class="mt-2 font-semibold text-[11px]">GSTIN/UIN &nbsp;: &nbsp;${escapeHtml(partyGstin)}</div>
+                      </div>
+                      <div class="px-2.5 py-2">
+                        <div class="font-bold underline text-[11px]">Shipped to</div>
+                        <div class="font-bold uppercase text-[11.5px] mt-1">${escapeHtml(tx.partyName)}</div>
+                        ${(billedParty.shippingAddr || billedParty.billingAddr) ? `<div class="uppercase text-[10.5px] mt-0.5 whitespace-pre-line">${escapeHtml(billedParty.shippingAddr || billedParty.billingAddr)}</div>` : ''}
+                        <div class="mt-2 font-semibold text-[11px]">GSTIN/UIN &nbsp;: &nbsp;${escapeHtml(partyGstin)}</div>
+                      </div>
+                    </div>
+
+                    <div class="col-span-5 px-3 py-2.5 flex flex-col justify-start text-[11px]">
+                      <div class="space-y-1.5">
+                        <div class="grid grid-cols-12 items-baseline">
+                          <span class="col-span-5 font-semibold">Invoice No.</span>
+                          <span class="col-span-1 text-center font-bold">:</span>
+                          <span class="col-span-6 font-bold">${escapeHtml(tx.docNo)}</span>
+                        </div>
+                        <div class="grid grid-cols-12 items-baseline">
+                          <span class="col-span-5 font-semibold">Dated</span>
+                          <span class="col-span-1 text-center font-bold">:</span>
+                          <span class="col-span-6 font-semibold">${escapeHtml(formattedDate)}</span>
+                        </div>
+                        <div class="grid grid-cols-12 items-baseline pt-2">
+                          <span class="col-span-5 font-semibold">Place of Supply</span>
+                          <span class="col-span-1 text-center font-bold">:</span>
+                          <span class="col-span-6 font-semibold">${escapeHtml(placeOfSupply)}</span>
+                        </div>
+                        <div class="grid grid-cols-12 items-baseline">
+                          <span class="col-span-5 font-semibold">Reverse Charge</span>
+                          <span class="col-span-1 text-center font-bold">:</span>
+                          <span class="col-span-6 font-semibold">${escapeHtml(reverseChargeVal)}</span>
+                        </div>
+                        ${tx.poNumber ? `<div class="grid grid-cols-12 items-baseline"><span class="col-span-5 font-semibold">PO / Order No.</span><span class="col-span-1 text-center font-bold">:</span><span class="col-span-6">${escapeHtml(tx.poNumber)}</span></div>` : ''}
+                        ${tx.transport ? `<div class="grid grid-cols-12 items-baseline"><span class="col-span-5 font-semibold">Transport / LR</span><span class="col-span-1 text-center font-bold">:</span><span class="col-span-6">${escapeHtml(tx.transport)}</span></div>` : ''}
+                        ${tx.eWayBillNo ? `<div class="grid grid-cols-12 items-baseline"><span class="col-span-5 font-semibold">E-Way Bill No.</span><span class="col-span-1 text-center font-bold">:</span><span class="col-span-6 font-mono">${escapeHtml(tx.eWayBillNo)}</span></div>` : ''}
+                        ${tx.paymentTerms ? `<div class="grid grid-cols-12 items-baseline"><span class="col-span-5 font-semibold">Terms</span><span class="col-span-1 text-center font-bold">:</span><span class="col-span-6">${escapeHtml(tx.paymentTerms)}</span></div>` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Line Items Table (Stretches Vertically to Eliminate Bottom Empty Space) -->
+                  <table class="w-full flex-1 border-collapse text-[11px]">
+                    <thead>
+                      <tr class="border-b border-black font-bold">
+                        <th class="border-r border-black py-1.5 px-2 text-center w-10">S.N.</th>
+                        <th class="border-r border-black py-1.5 px-2 text-left">Description of Goods</th>
+                        <th class="border-r border-black py-1.5 px-2 text-center w-24">HSN/SAC Code</th>
+                        <th class="border-r border-black py-1.5 px-2 text-right w-16">Qty.</th>
+                        <th class="border-r border-black py-1.5 px-2 text-center w-14">Unit</th>
+                        <th class="border-r border-black py-1.5 px-2 text-right w-20">Price</th>
+                        <th class="py-1.5 px-2 text-right w-24">Amount (${isForeignCur ? escapeHtml(dispCur) : '₹'})</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${(tx.items || [])
+                        .map((it, idx) => {
+                          const itemObj = state.items.find((x) => x.id === it.itemId);
+                          const unitLabel = itemObj?.primaryUnit || 'Pcs';
+                          const linePrice = isForeignCur ? Number(it.rate) / exRate : Number(it.rate);
+                          const lineAmt = isForeignCur ? (Number(it.qty) * Number(it.rate)) / exRate : Number(it.qty) * Number(it.rate);
+                          return `
+                            <tr class="align-top h-7">
+                              <td class="border-r border-black py-1.5 px-2 text-center">${idx + 1}</td>
+                              <td class="border-r border-black py-1.5 px-2 font-semibold uppercase">${escapeHtml(it.name)}</td>
+                              <td class="border-r border-black py-1.5 px-2 text-center">${escapeHtml(it.hsn || '')}</td>
+                              <td class="border-r border-black py-1.5 px-2 text-right tabular-nums">${fmtNum(it.qty).replace(/\.00$/, '')}</td>
+                              <td class="border-r border-black py-1.5 px-2 text-center">${escapeHtml(unitLabel)}</td>
+                              <td class="border-r border-black py-1.5 px-2 text-right tabular-nums">${fmtNum(linePrice)}</td>
+                              <td class="py-1.5 px-2 text-right font-semibold tabular-nums">${fmtNum(lineAmt)}</td>
+                            </tr>
+                          `;
+                        })
+                        .join('')}
+                      <!-- Vertical Column Filler Row so the Bordered Box Fills the Full A4 Height -->
+                      <tr class="h-full">
+                        <td class="border-r border-black"></td>
+                        <td class="border-r border-black"></td>
+                        <td class="border-r border-black"></td>
+                        <td class="border-r border-black"></td>
+                        <td class="border-r border-black"></td>
+                        <td class="border-r border-black"></td>
+                        <td></td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- Footer Block: Terms & Receiver's Signature (Left) + Totals & Authorised Signatory (Right) -->
+                  <div class="grid grid-cols-12 border-t border-black shrink-0">
+                    <div class="col-span-7 border-r border-black flex flex-col justify-between">
+                      <div class="px-2.5 py-2">
+                        <div class="flex justify-between items-center font-bold text-[11px]">
+                          <span class="underline">Terms &amp; Conditions</span>
+                          <span>E.&amp; O.E.</span>
+                        </div>
+                        <ol class="list-decimal list-inside text-[10px] space-y-0.5 mt-1 leading-snug">
+                          <li>Goods once sold will not be taken back.</li>
+                          <li>Interest @ 18% p.a. will be charged if the payment is not made with in the stipulated time.</li>
+                          <li>Subject to '${escapeHtml(comp.stateName || 'Gujarat')}' Jurisdiction only.</li>
+                        </ol>
+                      </div>
+                      <div class="px-2.5 pt-6 pb-2 border-t border-black font-bold text-[11px]">
+                        Receiver's Signature
+                      </div>
+                    </div>
+
+                    <div class="col-span-5 flex flex-col justify-between text-[11px]">
+                      <div class="px-2.5 py-2 space-y-1 border-b border-black">
+                        ${
+                          tx.discount > 0
+                            ? `<div class="flex justify-between"><span>Less : Discount (${tx.discountPct || 0}%)</span><span class="tabular-nums">-${fmtNum(isForeignCur ? tx.discount / exRate : tx.discount)}</span></div>`
+                            : ''
+                        }
+                        <div class="flex justify-between items-baseline font-bold">
+                          <span>TOTAL <span class="font-normal text-[10px] ml-2">${totalQty} ${escapeHtml(unitSummary)}</span></span>
+                          <span class="tabular-nums">${fmtNum(isForeignCur ? tx.subtotal / exRate : tx.subtotal)}</span>
+                        </div>
+                        ${
+                          isCgstSgst
+                            ? `
+                          <div class="flex justify-between">
+                            <span>Add : CGST @ ${halfRate}%</span>
+                            <span class="tabular-nums">${fmtNum(halfTax)}</span>
+                          </div>
+                          <div class="flex justify-between">
+                            <span>Add : SGST @ ${halfRate}%</span>
+                            <span class="tabular-nums">${fmtNum(halfTax)}</span>
+                          </div>
+                        `
+                            : isIgst
+                            ? `
+                          <div class="flex justify-between">
+                            <span>Add : IGST @ ${effectiveRate.toFixed(2)}%</span>
+                            <span class="tabular-nums">${fmtNum(tx.taxAmount)}</span>
+                          </div>
+                        `
+                            : `
+                          <div class="flex justify-between">
+                            <span>Tax (${escapeHtml(tx.taxType)})</span>
+                            <span class="tabular-nums">${fmtNum(isForeignCur ? tx.taxAmount / exRate : tx.taxAmount)}</span>
+                          </div>
+                        `
+                        }
+                        <div class="flex justify-between font-extrabold text-[12px] pt-1.5 border-t border-black">
+                          <span>Grand Total</span>
+                          <span class="tabular-nums">${isForeignCur ? `${dispCur} ${fmtNum(tx.foreignTotal ?? tx.total / exRate)}` : fmtNum(tx.total)}</span>
+                        </div>
+                        ${
+                          isForeignCur
+                            ? `<div class="flex justify-between text-[10px] text-slate-600">
+                                <span>INR Equivalent (@ ₹${exRate})</span>
+                                <span class="tabular-nums">₹ ${fmtNum(tx.total)}</span>
+                              </div>`
+                            : ''
+                        }
+                      </div>
+
+                      <div class="px-2.5 py-2 text-right flex flex-col justify-between min-h-[68px]">
+                        <div class="font-bold uppercase">For ${escapeHtml(comp.name)}</div>
+                        <div class="font-semibold pt-6">Authorised Signatory</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+
+            const a5CompactInvoiceHtml = `
+              <div class="flex justify-between items-start border-b border-slate-200 pb-4">
+                <div>
+                  <div class="font-extrabold text-base tracking-tight">${escapeHtml(comp.name)}</div>
+                  <div class="text-slate-500 mt-0.5">${escapeHtml(comp.address)}</div>
+                  <div class="font-semibold mt-1">GSTIN: ${escapeHtml(comp.gstin)} ${isExp ? `• IEC: ${escapeHtml(comp.iecCode)}` : ''}</div>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold text-[#7C3AED] uppercase">${isExp ? 'COMMERCIAL EXPORT INVOICE (LUT)' : escapeHtml(tx.docType)}</div>
+                  <div class="font-mono font-bold mt-0.5">${escapeHtml(tx.docNo)}</div>
+                  <div class="text-slate-500">${escapeHtml(tx.date)}</div>
+                </div>
+              </div>
+
+              <div class="flex justify-between">
+                <div>
+                  <div class="text-slate-400 uppercase text-[10px] font-bold">Billed To</div>
+                  <div class="font-bold text-sm">${escapeHtml(tx.partyName)}</div>
+                  ${billedParty.billingAddr ? `<div class="text-slate-500 text-[11px] mt-0.5">${escapeHtml(billedParty.billingAddr)}</div>` : ''}
+                </div>
+                ${
+                  isExp
+                    ? `<div class="text-right"><div class="font-bold">LUT: ${escapeHtml(comp.lutNo)}</div><div>Currency: ${escapeHtml(tx.currency)} (1 ${escapeHtml(tx.currency)} = ₹${exRate})</div></div>`
+                    : ''
+                }
+              </div>
+
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-y border-slate-300 text-slate-500">
+                    <th class="py-2">Item & HSN</th>
+                    <th class="py-2 text-right">Qty</th>
+                    <th class="py-2 text-right">Rate (${dispCur})</th>
+                    <th class="py-2 text-right">Total (${dispCur})</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${(tx.items || [])
+                    .map(
+                      (it) => `
+                    <tr>
+                      <td class="py-2"><div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-[10px] text-slate-400">HSN: ${escapeHtml(it.hsn)}</div></td>
+                      <td class="py-2 text-right">${it.qty}</td>
+                      <td class="py-2 text-right tabular-nums">${fmtLine(it.rate)}</td>
+                      <td class="py-2 text-right font-semibold tabular-nums">${fmtLine(it.qty * it.rate)}</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+
+              <div class="flex justify-between items-end pt-3 border-t border-slate-200">
+                <div>
+                  <div class="font-bold">${isExp ? 'International Wire / SWIFT Remittance' : 'Bank & Remittance Details'}</div>
+                  <div class="text-slate-500 text-[10px] mt-0.5">${escapeHtml(comp.bankName)} • A/c ${escapeHtml(comp.accountNo)} • IFSC ${escapeHtml(comp.ifsc)}</div>
+                </div>
+                <div class="text-right space-y-1">
+                  <div>Taxable: <b>${fmtLine(tx.subtotal)}</b></div>
+                  <div>GST (${escapeHtml(tx.taxType)}): <b>${fmtLine(tx.taxAmount)}</b></div>
+                  <div class="text-base font-extrabold text-[#7C3AED]">
+                    Total (${dispCur}): ${isExp ? formatCurrency(tx.foreignTotal ?? tx.total / exRate, tx.currency) : formatINR(tx.total)}
+                  </div>
+                  ${isExp ? `<div class="font-mono text-[11px] text-slate-500">INR Equivalent (@ ₹${exRate}): ${formatINR(tx.total)}</div>` : ''}
+                </div>
+              </div>
+            `;
 
             modalHtml += `
               <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
-                <div class="w-full ${state.ui.previewFormat === 'a5' ? 'max-w-lg' : 'max-w-2xl'} border ${bgCard} overflow-hidden shadow-2xl my-auto">
+                <div class="w-full ${state.ui.previewFormat === 'a5' ? 'max-w-lg' : 'max-w-3xl'} border ${bgCard} overflow-hidden shadow-2xl my-auto">
                   <div class="px-4 py-3 border-b ${borderCol} flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                       <button data-preview-fmt="a4" class="text-xs px-2.5 py-1 rounded-lg font-semibold ${state.ui.previewFormat === 'a4' ? 'bg-[#7C3AED] text-white' : ''}">A4 Layout</button>
@@ -2693,70 +3016,8 @@
                     </div>
                   </div>
 
-                  <div id="printable-invoice-area" class="bg-white text-slate-900 p-6 text-xs space-y-4 max-h-[75vh] overflow-y-auto">
-                    <div class="flex justify-between items-start border-b border-slate-200 pb-4">
-                      <div>
-                        <div class="font-extrabold text-base tracking-tight">${escapeHtml(comp.name)}</div>
-                        <div class="text-slate-500 mt-0.5">${escapeHtml(comp.address)}</div>
-                        <div class="font-semibold mt-1">GSTIN: ${escapeHtml(comp.gstin)} ${isExp ? `• IEC: ${escapeHtml(comp.iecCode)}` : ''}</div>
-                      </div>
-                      <div class="text-right">
-                        <div class="font-bold text-[#7C3AED] uppercase">${isExp ? 'COMMERCIAL EXPORT INVOICE (LUT)' : escapeHtml(tx.docType)}</div>
-                        <div class="font-mono font-bold mt-0.5">${escapeHtml(tx.docNo)}</div>
-                        <div class="text-slate-500">${escapeHtml(tx.date)}</div>
-                      </div>
-                    </div>
-
-                    <div class="flex justify-between">
-                      <div>
-                        <div class="text-slate-400 uppercase text-[10px] font-bold">Billed To</div>
-                        <div class="font-bold text-sm">${escapeHtml(tx.partyName)}</div>
-                      </div>
-                      ${
-                        isExp
-                          ? `<div class="text-right"><div class="font-bold">LUT: ${escapeHtml(comp.lutNo)}</div><div>Currency: ${escapeHtml(tx.currency)} (1 ${escapeHtml(tx.currency)} = ₹${exRate})</div></div>`
-                          : ''
-                      }
-                    </div>
-
-                    <table class="w-full text-left border-collapse">
-                      <thead>
-                        <tr class="border-y border-slate-300 text-slate-500">
-                          <th class="py-2">Item & HSN</th>
-                          <th class="py-2 text-right">Qty</th>
-                          <th class="py-2 text-right">Rate (${dispCur})</th>
-                          <th class="py-2 text-right">Total (${dispCur})</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100">
-                        ${(tx.items || [])
-                          .map(
-                            (it) => `
-                          <tr>
-                            <td class="py-2"><div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-[10px] text-slate-400">HSN: ${escapeHtml(it.hsn)}</div></td>
-                            <td class="py-2 text-right">${it.qty}</td>
-                            <td class="py-2 text-right tabular-nums">${fmtLine(it.rate)}</td>
-                            <td class="py-2 text-right font-semibold tabular-nums">${fmtLine(it.qty * it.rate)}</td>
-                          </tr>`
-                          )
-                          .join('')}
-                      </tbody>
-                    </table>
-
-                    <div class="flex justify-between items-end pt-3 border-t border-slate-200">
-                      <div>
-                        <div class="font-bold">${isExp ? 'International Wire / SWIFT Remittance' : 'Bank & Remittance Details'}</div>
-                        <div class="text-slate-500 text-[10px] mt-0.5">${escapeHtml(comp.bankName)} • A/c ${escapeHtml(comp.accountNo)} • IFSC ${escapeHtml(comp.ifsc)}</div>
-                      </div>
-                      <div class="text-right space-y-1">
-                        <div>Taxable: <b>${fmtLine(tx.subtotal)}</b></div>
-                        <div>GST (${escapeHtml(tx.taxType)}): <b>${fmtLine(tx.taxAmount)}</b></div>
-                        <div class="text-base font-extrabold text-[#7C3AED]">
-                          Total (${dispCur}): ${isExp ? formatCurrency(tx.foreignTotal ?? tx.total / exRate, tx.currency) : formatINR(tx.total)}
-                        </div>
-                        ${isExp ? `<div class="font-mono text-[11px] text-slate-500">INR Equivalent (@ ₹${exRate}): ${formatINR(tx.total)}</div>` : ''}
-                      </div>
-                    </div>
+                  <div id="printable-invoice-area" class="bg-white text-slate-900 p-6 text-xs space-y-4 max-h-[78vh] overflow-y-auto">
+                    ${state.ui.previewFormat === 'a5' ? a5CompactInvoiceHtml : a4ClassicInvoiceHtml}
                   </div>
                 </div>
               </div>
@@ -2809,6 +3070,7 @@
                   <input id="pty-gstin" placeholder="GSTIN" value="${escapeHtml(editP?.gstin || '')}" class="px-3 py-2 rounded-xl border ${borderCol} bg-transparent font-mono" />
                   <input id="pty-phone" placeholder="Phone / WhatsApp" value="${escapeHtml(editP?.phone || '')}" class="px-3 py-2 rounded-xl border ${borderCol} bg-transparent" />
                 </div>
+                <textarea id="pty-address" rows="2" placeholder="Company / Billing Address" class="w-full px-3 py-2 rounded-xl border ${borderCol} bg-transparent">${escapeHtml(editP?.billingAddr || '')}</textarea>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-[#7C3AED] text-white font-bold text-sm">Save Party</button>
               </form>
             </div>
@@ -3194,21 +3456,31 @@
           const godownId = document.getElementById('inv-godown')?.value || 'gd_1';
           const accountId = document.getElementById('inv-account')?.value || 'acc_2';
           const currency = document.getElementById('inv-currency')?.value || 'INR';
-          const exchangeRate = Math.max(0.01, Number(document.getElementById('inv-exrate')?.value) || 1);
+          const exchangeRate = currency === 'INR' ? 1 : Math.max(0.01, Number(document.getElementById('inv-exrate')?.value) || 84.5);
+          const placeOfSupplyCode = document.getElementById('inv-pos')?.value || comp.stateCode || '24';
+          const reverseCharge = document.getElementById('inv-rcm')?.value || 'N';
+          const paymentTerms = (document.getElementById('inv-terms')?.value || '').trim();
+          const poNumber = (document.getElementById('inv-po')?.value || '').trim();
+          const transport = (document.getElementById('inv-transport')?.value || '').trim();
+          const eWayBillNo = (document.getElementById('inv-eway')?.value || '').trim();
           const itemId = document.getElementById('inv-item')?.value || '';
           const qty = Math.max(1, Number(document.getElementById('inv-qty')?.value) || 1);
           const rate = Number(document.getElementById('inv-rate')?.value) || 0;
+          const discountPct = Math.min(100, Math.max(0, Number(document.getElementById('inv-disc')?.value) || 0));
 
           const party = state.parties.find((p) => p.id === partyId) || { name: 'Customer', stateCode: comp.stateCode };
           const item = state.items.find((i) => i.id === itemId) || { name: 'Item', hsnSac: '8536', taxRate: 18 };
           const isExp = docType === 'ExportSale';
           const isNonGst = docType === 'BillOfSupply' || docType === 'PaymentIn';
           const taxRate = isExp || isNonGst ? 0 : item.taxRate;
-          const taxType = isExp ? 'EXPORT_LUT_0%' : isNonGst ? 'NON_GST' : party.stateCode !== comp.stateCode ? 'IGST' : 'CGST+SGST';
+          const taxType = isExp ? 'EXPORT_LUT_0%' : isNonGst ? 'NON_GST' : placeOfSupplyCode !== comp.stateCode ? 'IGST' : 'CGST+SGST';
 
-          const subtotal = Math.round(qty * rate);
+          const gross = Math.round(qty * rate);
+          const discount = Math.round((gross * discountPct) / 100);
+          const subtotal = Math.max(0, gross - discount);
           const taxAmount = Math.round((subtotal * taxRate) / 100);
           const total = subtotal + taxAmount;
+          const isForeign = currency !== 'INR';
 
           const saved = saveTransaction({
             id: state.ui.invoiceModal.editingId || undefined,
@@ -3219,15 +3491,22 @@
             partyName: party.name,
             accountId,
             godownId,
-            currency: isExp ? currency : 'INR',
-            exchangeRate: isExp ? exchangeRate : 1,
+            currency,
+            exchangeRate,
+            placeOfSupplyCode,
+            reverseCharge,
+            paymentTerms,
+            poNumber,
+            transport,
+            eWayBillNo,
             taxType,
             subtotal,
-            discount: 0,
+            discount,
+            discountPct,
             taxAmount,
             tdsTcs: 0,
             total,
-            foreignTotal: isExp ? Number((total / exchangeRate).toFixed(2)) : undefined,
+            foreignTotal: isForeign ? Number((total / exchangeRate).toFixed(2)) : undefined,
             status: ['Estimate', 'Proforma', 'SaleOrder'].includes(docType) ? 'Open' : docType === 'PaymentIn' ? 'Received' : status,
             items: [{ itemId: item.id, name: item.name, hsn: item.hsnSac, qty, rate, taxRate }]
           });
@@ -3255,15 +3534,24 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>Invoice Print / PDF</title>
+  <title></title>
   <script src="https://cdn.tailwindcss.com"><\/script>
   <style>
-    @page { size: ${isA5 ? 'A5' : 'A4'}; margin: 12mm; }
-    body { background: #ffffff; color: #0f172a; font-family: Inter, -apple-system, sans-serif; }
+    @page { size: ${isA5 ? 'A5' : 'A4'}; margin: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+      font-family: Inter, -apple-system, sans-serif;
+    }
+    .print-sheet {
+      padding: 12mm 14mm;
+    }
   </style>
 </head>
-<body class="p-4">
-  <div class="${isA5 ? 'max-w-lg' : 'max-w-2xl'} mx-auto text-xs space-y-4">
+<body>
+  <div class="print-sheet ${isA5 ? 'max-w-lg' : 'w-full'} mx-auto text-xs">
     ${printEl.innerHTML}
   </div>
   <script>
@@ -3468,8 +3756,13 @@
           const group = document.getElementById('pty-group')?.value || 'Domestic Dealers';
           const gstin = (document.getElementById('pty-gstin')?.value.trim() || 'URP').toUpperCase();
           const phone = document.getElementById('pty-phone')?.value.trim() || '+91 98250 00000';
+          const billingAddr = (document.getElementById('pty-address')?.value || '').trim();
           if (state.ui.partyModal.editingId) {
-            state.parties = state.parties.map((p) => (p.id === state.ui.partyModal.editingId ? { ...p, name, group, gstin, phone } : p));
+            state.parties = state.parties.map((p) =>
+              p.id === state.ui.partyModal.editingId
+                ? { ...p, name, group, gstin, phone, billingAddr, shippingAddr: billingAddr || p.shippingAddr }
+                : p
+            );
             notify(`Updated ${name}`);
           } else {
             state.parties = [
@@ -3484,6 +3777,8 @@
                 country: group === 'Export Buyers' ? 'UAE' : 'India',
                 currency: group === 'Export Buyers' ? 'USD' : 'INR',
                 phone,
+                billingAddr,
+                shippingAddr: billingAddr,
                 creditLimit: 500000,
                 creditDays: 30,
                 openingBal: 0,
@@ -3582,6 +3877,8 @@
             iecCode: 'AABCV0000A',
             lutNo: 'AD240000000000A',
             address: 'Industrial Estate, Gujarat, India',
+            phone: '',
+            email: '',
             upiId: 'company@okhdfcbank',
             bankName: 'HDFC Bank Ltd',
             accountNo: '502000000000',
@@ -3622,6 +3919,8 @@
           const gstin = (document.getElementById('comp-gstin')?.value || '').trim().toUpperCase();
           const lutNo = (document.getElementById('comp-lut')?.value || '').trim();
           const address = (document.getElementById('comp-addr')?.value || '').trim();
+          const phone = (document.getElementById('comp-phone')?.value || '').trim();
+          const email = (document.getElementById('comp-email')?.value || '').trim();
           const bankName = (document.getElementById('comp-bank')?.value || '').trim();
           const accountNo = (document.getElementById('comp-accno')?.value || '').trim();
           const ifsc = (document.getElementById('comp-ifsc')?.value || '').trim().toUpperCase();
@@ -3636,6 +3935,8 @@
                   stateCode: gstin.length >= 2 ? gstin.slice(0, 2) : c.stateCode,
                   lutNo,
                   address,
+                  phone,
+                  email,
                   bankName,
                   accountNo,
                   ifsc
@@ -3643,7 +3944,7 @@
               : c
           );
           persistState();
-          notify('Company name, GSTIN & bank details saved!');
+          notify('Company name, GSTIN & contact details saved!');
         });
 
         document.getElementById('add-factory-form')?.addEventListener('submit', (e) => {

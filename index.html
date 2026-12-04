@@ -38,9 +38,52 @@
         z-index: 9999;
       }
     }
+    @keyframes valtrixLogoPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 18px rgba(181, 123, 255, 0.35)); }
+      50% { transform: scale(1.04); filter: drop-shadow(0 0 28px rgba(181, 123, 255, 0.6)); }
+    }
+    @keyframes valtrixLoadBar {
+      0% { width: 0%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+    #valtrix-splash {
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+    }
+    #valtrix-splash.splash-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .valtrix-splash-logo {
+      animation: valtrixLogoPulse 2s ease-in-out infinite;
+    }
+    .valtrix-splash-bar {
+      animation: valtrixLoadBar 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-[#0E071B] text-slate-100 antialiased selection:bg-[#7C3AED] selection:text-white">
+  <!-- Valtrix Branded Launch Splash Screen -->
+  <div id="valtrix-splash" class="fixed inset-0 z-[100] bg-[#0E071B] flex flex-col items-center justify-center p-6 select-none">
+    <div class="relative flex flex-col items-center text-center max-w-xs w-full">
+      <div class="absolute -inset-12 bg-[#7C3AED]/20 blur-3xl rounded-full pointer-events-none"></div>
+      <div class="valtrix-splash-logo relative mb-5">
+        <svg viewBox="0 0 100 100" class="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="24" fill="#170D29" stroke="#2D1B4E" stroke-width="2" />
+          <path d="M23 26H38L50 44L62 26H77L57 54L78 76H63L50 61L37 76H22L43 54L23 26Z" fill="#3B1A72" stroke="#B57BFF" stroke-width="5.5" stroke-linejoin="round" />
+          <path d="M43 54L57 44" stroke="#D8B4FE" stroke-width="4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <h1 class="relative text-2xl font-extrabold tracking-tight text-white">Valtrix ERP</h1>
+      <p class="relative text-xs font-semibold tracking-wider uppercase text-[#B57BFF] mt-1">Smarter by Design</p>
+      <div class="relative w-44 h-1.5 bg-[#1E1035] rounded-full overflow-hidden mt-6 border border-[#2D1B4E]">
+        <div class="valtrix-splash-bar h-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#D8B4FE] rounded-full"></div>
+      </div>
+      <p class="relative text-[11px] text-purple-200/50 mt-2.5">Loading workspace &amp; ledgers...</p>
+    </div>
+  </div>
+
   <div id="app"></div>
 
   <!-- Dynamic PWA Manifest & Service Worker Bootstrap (Enables Native App Install Popup on Android & Desktop) -->
@@ -5247,6 +5290,17 @@
       }
 
       render();
+
+      // Dismiss Valtrix Splash Screen smoothly once app is mounted
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const splashEl = document.getElementById('valtrix-splash');
+          if (splashEl) {
+            splashEl.classList.add('splash-hidden');
+            setTimeout(() => splashEl.remove(), 500);
+          }
+        }, 950);
+      });
     })();
   </script>
 </body>
